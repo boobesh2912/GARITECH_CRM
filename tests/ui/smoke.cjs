@@ -1,0 +1,162 @@
+/**
+ * UI smoke test: renders every main screen of the production build at phone
+ * and desktop widths in headless Chromium and fails on runtime errors or
+ * horizontal overflow. Supabase is replaced by TEST-ONLY fixtures below — this
+ * checks rendering/layout, not data access (RLS is covered by tests/db).
+ *
+ * Usage:
+ *   VITE_SUPABASE_URL=http://mock.supabase.test VITE_SUPABASE_ANON_KEY=test npm run build
+ *   npx vite preview --port 4173 &
+ *   node tests/ui/smoke.cjs [screenshotDir]
+ * Requires the `playwright` package (preinstalled in CI images / `npm i -D playwright`).
+ */
+const { chromium, devices } = require('playwright')
+const fs = require('node:fs')
+
+const BASE = process.env.UI_BASE_URL || 'http://localhost:4173'
+const OUT = process.argv[2]
+const now = Date.now()
+const iso = (offsetMin) => new Date(now + offsetMin * 60_000).toISOString()
+
+const FOUNDER = 'f0000000-0000-4000-8000-000000000001'
+const INTERN = 'f0000000-0000-4000-8000-000000000002'
+const roles = [
+  { id: 'r1', key: 'founder', name: 'Founder', description: 'Full access', is_founder: true, is_system: true },
+  { id: 'r2', key: 'sales_intern', name: 'Sales intern', description: 'Calling', is_founder: false, is_system: true },
+]
+const profiles = [
+  { id: FOUNDER, email: 'founder@example.test', full_name: 'Test Founder', phone: null, avatar_url: null, role_id: 'r1', status: 'active', designation: 'Founder', department: 'Leadership', approved_at: iso(-9000), created_at: iso(-9000), role: roles[0] },
+  { id: INTERN, email: 'intern@example.test', full_name: 'Test Intern', phone: null, avatar_url: null, role_id: 'r2', status: 'active', designation: 'Sales Intern', department: 'Sales', approved_at: iso(-100), created_at: iso(-200), role: roles[1] },
+  { id: 'f0000000-0000-4000-8000-000000000003', email: 'new@example.test', full_name: 'Pending Person', phone: null, avatar_url: null, role_id: 'r2', status: 'pending_approval', designation: null, department: null, approved_at: null, created_at: iso(-30), role: roles[1] },
+]
+const stages = ['new', 'researching', 'ready_to_call', 'attempted_contact', 'connected', 'interested', 'qualified', 'meeting_booked', 'proposal_sent', 'negotiation', 'won', 'lost', 'nurture']
+  .map((k, i) => ({ key: k, label: k.replace(/_/g, ' ').replace(/^\w/, (c) => c.toUpperCase()), sort_order: i * 10, is_closed: k === 'won' || k === 'lost', is_won: k === 'won' }))
+const outcomes = [['connected', true], ['not_answered', false], ['busy', false], ['call_back', true], ['interested', true], ['not_interested', true], ['meeting_booked', true], ['wrong_number', false]]
+  .map(([k, c], i) => ({ key: k, label: k.replace(/_/g, ' ').replace(/^\w/, (x) => x.toUpperCase()), sort_order: i, is_connected: c, asks_reason: k === 'not_interested', suggested_stage: null, is_active: true }))
+const lookups = [
+  { id: 'l1', kind: 'lead_source', label: 'Google Maps', sort_order: 1, is_active: true },
+  { id: 'l2', kind: 'industry', label: 'Nutritionist', sort_order: 1, is_active: true },
+  { id: 'l3', kind: 'service', label: 'Website development', sort_order: 1, is_active: true },
+  { id: 'l4', kind: 'rejection_reason', label: 'Budget concern', sort_order: 1, is_active: true },
+]
+const lead = (i, extra = {}) => ({
+  id: `a0000000-0000-4000-8000-00000000000${i}`, business_name: ['Sample Nutrition Studio', 'Sample Dental Clinic', 'Sample Coaching Co'][i - 1],
+  contact_person: 'Sample Contact', phone: '+91 90000 0000' + i, alt_phone: null, email: `sample${i}@example.test`, website: 'example.test',
+  instagram_url: null, linkedin_url: null, other_links: null, address: null, city: 'Chennai', service_area: 'Mylapore', industry_id: 'l2', source_id: 'l1',
+  stage_key: ['interested', 'attempted_contact', 'new'][i - 1], interest_level: 'medium', service_interest: ['Website development'], requirement: 'Wants more enquiries',
+  estimated_value_paise: 2500000, notes: null, lost_reason: null, do_not_contact: false, last_contacted_at: iso(-60), next_follow_up_at: i === 2 ? iso(-120) : iso(600),
+  owner_id: INTERN, created_by: INTERN, archived_at: null, created_at: iso(-3000), updated_at: iso(-60), ...extra,
+})
+const leads = [lead(1), lead(2), lead(3, { owner_id: null })]
+const calls = [
+  { id: 'c1', lead_id: leads[0].id, caller_id: INTERN, called_at: iso(-60), outcome_key: 'interested', duration_seconds: 240, notes: 'Asked for portfolio', next_action: 'Book meeting', rejection_reason_id: null, stage_before: 'connected', stage_after: 'interested', follow_up_id: null, created_at: iso(-60), lead: { id: leads[0].id, business_name: leads[0].business_name } },
+  { id: 'c2', lead_id: leads[1].id, caller_id: INTERN, called_at: iso(-30), outcome_key: 'not_answered', duration_seconds: null, notes: null, next_action: null, rejection_reason_id: null, stage_before: 'new', stage_after: 'attempted_contact', follow_up_id: null, created_at: iso(-30), lead: { id: leads[1].id, business_name: leads[1].business_name } },
+]
+const followUps = [
+  { id: 'fu1', lead_id: leads[1].id, call_id: null, owner_id: INTERN, created_by: INTERN, due_at: iso(-120), note: 'Try again after lunch', status: 'pending', completed_at: null, completed_by: null, outcome_note: null, rescheduled_from: null, created_at: iso(-500), lead: leads[1] },
+]
+const tasks = [
+  { id: 't1', title: 'Research 25 nutritionists in Adyar', description: 'Use Google Maps', expected_output: 'Leads added to CRM', created_by: FOUNDER, assignee_id: INTERN, reviewer_id: null, related_lead_id: null, priority: 'high', status: 'submitted', requires_review: true, start_date: null, due_at: iso(300), submitted_at: iso(-10), submission_note: 'Done — 25 added', submission_url: 'https://example.test/sheet', blocked_reason: null, approved_at: null, approved_by: null, completed_at: null, revision_count: 0, recurrence_id: null, occurrence_date: null, created_at: iso(-600), updated_at: iso(-10), related_lead: null },
+  { id: 't2', title: 'Weekly sales report', description: null, expected_output: null, created_by: FOUNDER, assignee_id: FOUNDER, reviewer_id: null, related_lead_id: null, priority: 'medium', status: 'in_progress', requires_review: false, start_date: null, due_at: iso(-60), submitted_at: null, submission_note: null, submission_url: null, blocked_reason: null, approved_at: null, approved_by: null, completed_at: null, revision_count: 0, recurrence_id: null, occurrence_date: null, created_at: iso(-900), updated_at: iso(-60), related_lead: null },
+]
+const metrics = {
+  period: { from: iso(-600), to: iso(600), timezone: 'Asia/Kolkata', user_id: null },
+  calls: { attempts: 42, unique_leads: 31, connected: 18, not_connected: 24, interested_leads: 6, meetings_booked: 2, wrong_numbers: 3, do_not_contact: 1, follow_ups_generated: 9,
+    by_outcome: outcomes.map((o, i) => ({ key: o.key, label: o.label, is_connected: o.is_connected, count: [8, 14, 6, 4, 4, 3, 2, 1][i] })),
+    rejection_reasons: [{ label: 'Budget concern', count: 2 }, { label: 'No reason given', count: 1 }] },
+  leads: { total: 120, added_in_period: 14, added_today: 5, unassigned: 7, by_stage: stages.map((s, i) => ({ key: s.key, label: s.label, count: [40, 10, 20, 25, 8, 6, 4, 2, 2, 1, 0, 2, 0][i] })) },
+  follow_ups: { due_today: 4, overdue: 2, upcoming: 9, completed_in_period: 5, completed_on_time_in_period: 4 },
+  tasks: { awaiting_approval: 1, pending: 6, in_progress: 2, submitted: 1, revision_required: 1, blocked: 0, overdue: 1, done_in_period: 3 },
+  by_employee: [{ id: INTERN, full_name: 'Test Intern', attempts: 42, connected: 18, unique_leads: 31, interested_leads: 6, meetings_booked: 2, leads_added: 14 }],
+}
+const allPerms = ['dashboard.view_team', 'reports.view', 'leads.view', 'leads.create', 'leads.edit', 'leads.edit_all', 'leads.assign', 'leads.archive', 'leads.import', 'leads.export', 'calls.log', 'followups.manage_all', 'tasks.create', 'tasks.assign', 'tasks.approve_assignments', 'tasks.review', 'tasks.review_own', 'tasks.view_all', 'tasks.manage', 'employees.view', 'employees.manage', 'employees.private', 'invitations.manage', 'settings.manage', 'audit.view']
+
+const TABLES = {
+  profiles, roles, pipeline_stages: stages, call_outcomes: outcomes, lookup_values: lookups, leads, call_activities: calls, follow_ups: followUps,
+  tasks, lead_assignments: [], lead_stage_history: [], task_reviews: [], task_comments: [], task_status_history: [], task_attachments: [],
+  task_assignment_requests: [], task_recurrences: [], notifications: [], invitations: [], employee_details: [], stipend_history: [], employee_documents: [],
+  audit_logs: [], permissions: allPerms.map((k) => ({ key: k, category: k.split('.')[0], description: k })), role_permissions: [],
+}
+const RPC = {
+  my_permissions: allPerms, dashboard_metrics: metrics, generate_recurring_tasks: 0, find_lead_duplicates: [], employee_performance: [],
+  check_invitation: [{ valid: true, reason: null, role_name: 'Sales intern', email: null }],
+}
+
+function b64url(o) { return Buffer.from(JSON.stringify(o)).toString('base64url') }
+const exp = Math.floor(now / 1000) + 3600
+const session = {
+  access_token: `${b64url({ alg: 'HS256', typ: 'JWT' })}.${b64url({ sub: FOUNDER, role: 'authenticated', exp, aud: 'authenticated' })}.sig`,
+  refresh_token: 'test-refresh', token_type: 'bearer', expires_in: 3600, expires_at: exp,
+  user: { id: FOUNDER, aud: 'authenticated', role: 'authenticated', email: 'founder@example.test', app_metadata: {}, user_metadata: {}, created_at: iso(-9000) },
+}
+
+async function mockSupabase(page) {
+  await page.route('**/mock.supabase.test/**', async (route) => {
+    const req = route.request()
+    const url = new URL(req.url())
+    if (url.pathname.startsWith('/auth/v1/user')) return route.fulfill({ json: session.user })
+    if (url.pathname.startsWith('/auth/v1/')) return route.fulfill({ json: session })
+    if (url.pathname.startsWith('/storage/')) return route.fulfill({ json: {} })
+    const m = url.pathname.match(/^\/rest\/v1\/(rpc\/)?([a-z_]+)/)
+    if (!m) return route.fulfill({ status: 404, json: { message: 'not mocked' } })
+    let body = m[1] ? RPC[m[2]] ?? null : TABLES[m[2]] ?? []
+    if (!m[1] && Array.isArray(body)) {
+      const idEq = url.searchParams.get('id')
+      if (idEq && idEq.startsWith('eq.')) body = body.filter((r) => r.id === idEq.slice(3))
+    }
+    const single = (req.headers()['accept'] || '').includes('vnd.pgrst.object')
+    if (single) body = Array.isArray(body) ? body[0] ?? null : body
+    const n = Array.isArray(body) ? body.length : 1
+    return route.fulfill({ status: 200, headers: { 'content-range': `0-${Math.max(0, n - 1)}/${n}`, 'access-control-expose-headers': 'content-range' }, json: req.method() === 'HEAD' ? undefined : body })
+  })
+}
+
+const SCREENS = [
+  ['login', '/login', false],
+  ['register', '/register', false],
+  ['dashboard', '/', true],
+  ['leads', '/leads', true],
+  ['lead-detail', `/leads/${leads[0].id}`, true],
+  ['lead-new', '/leads/new', true],
+  ['import', '/leads/import', true],
+  ['calls', '/calls', true],
+  ['follow-ups', '/follow-ups', true],
+  ['tasks', '/tasks', true],
+  ['task-detail', '/tasks/t1', true],
+  ['people', '/people', true],
+  ['person', `/people/${INTERN}`, true],
+  ['reports', '/reports', true],
+  ['settings', '/settings', true],
+  ['me', '/me', true],
+]
+
+;(async () => {
+  const browser = await chromium.launch()
+  const failures = []
+  for (const [label, ctxOpts] of [['mobile', { ...devices['Pixel 7'] }], ['desktop', { viewport: { width: 1366, height: 900 }, deviceScaleFactor: 1 }]]) {
+    for (const [name, path, authed] of SCREENS) {
+      const ctx = await browser.newContext(ctxOpts)
+      const page = await ctx.newPage()
+      const errors = []
+      page.on('pageerror', (e) => errors.push(e.message))
+      page.on('console', (msg) => { if (msg.type() === 'error' && !/Failed to load resource/.test(msg.text())) errors.push(msg.text()) })
+      await mockSupabase(page)
+      if (authed) await page.addInitScript((s) => localStorage.setItem('sb-mock-auth-token', JSON.stringify(s)), session)
+      await page.goto(BASE + path, { waitUntil: 'networkidle' })
+      await page.waitForTimeout(400)
+      const h1 = await page.locator('h1').first().textContent({ timeout: 5000 }).catch(() => null)
+      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
+      if (OUT) { fs.mkdirSync(OUT, { recursive: true }); await page.screenshot({ path: `${OUT}/${label}-${name}.png`, fullPage: true }) }
+      const problems = []
+      if (!h1) problems.push('no <h1> rendered')
+      if (overflow > 1) problems.push(`horizontal overflow ${overflow}px`)
+      if (errors.length) problems.push(`errors: ${errors.join(' | ')}`)
+      console.log(`${problems.length ? 'FAIL' : 'ok  '} ${label.padEnd(7)} ${name.padEnd(12)} h1="${(h1 || '').trim().slice(0, 40)}"${problems.length ? ' — ' + problems.join('; ') : ''}`)
+      if (problems.length) failures.push(`${label}/${name}`)
+      await ctx.close()
+    }
+  }
+  await browser.close()
+  if (failures.length) { console.error(`\n${failures.length} screen(s) failed: ${failures.join(', ')}`); process.exit(1) }
+  console.log('\nAll screens rendered without errors or horizontal overflow.')
+})()

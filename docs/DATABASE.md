@@ -1,0 +1,57 @@
+# Database
+
+PostgreSQL on Supabase. Migrations in `supabase/migrations/` (apply in filename order). UUID keys, `timestamptz`
+(UTC), money as `bigint` paise + explicit `currency` (INR).
+
+| Migration | Contents |
+| --- | --- |
+| `…0001_foundation` | roles, permissions, role_permissions, profiles, invitations, employee_details, stipend_history, employee_documents, audit_logs; auth trigger; admin RPCs |
+| `…0002_roles_seed` | default permissions and the four system roles (configuration, no business data) |
+| `…0003_sales` | lookup_values, pipeline_stages, call_outcomes, leads, lead_assignments, lead_stage_history, lead_duplicate_decisions, lead_import_batches, follow_ups, call_activities; RPCs |
+| `…0004_tasks` | notifications, task_recurrences, tasks, task_assignment_requests, task_reviews, task_comments, task_attachments, task_status_history; RPCs |
+| `…0005_analytics_storage` | `dashboard_metrics`, `employee_performance`, storage buckets + policies |
+
+## Key RPCs (all re-check permissions)
+| Function | Purpose |
+| --- | --- |
+| `create_founder_invitation(email)` | **SQL editor only** (revoked from API roles). Bootstraps the founder. |
+| `create_invitation / revoke_invitation / check_invitation` | Single-use, expiring codes stored as SHA-256 hashes. `check_invitation` is the only anon-callable function. |
+| `handle_new_auth_user` (trigger) | Validates the invitation on sign-up; aborts sign-up if invalid; creates a `pending_approval` profile with the invited role. |
+| `set_employee_status / change_employee_role / update_employee_work_info / add_stipend_change` | People admin; audited. |
+| `create_role / set_role_permissions` | Founder only; founder role can't be edited or granted. |
+| `assign_lead(lead, owner, note, transfer_follow_ups)` | Reassignment with history + optional follow-up transfer. |
+| `find_lead_duplicates / check_import_duplicates` | Normalised phone, email, website domain, name + city. Invoker rights (respects RLS). |
+| `log_call(...)` | One call attempt, optional stage change and follow-up, idempotent via `client_ref`. |
+| `complete_follow_up / reschedule_follow_up / cancel_follow_up` | Reschedule closes the old row and creates a new one (`rescheduled_from`). |
+| `create_task / decide_task_assignment / update_task_progress / submit_task / review_task / complete_task / cancel_task` | Task workflow. |
+| `generate_recurring_tasks(until)` | Idempotent; called on Tasks page load. Optionally schedule with `pg_cron` (see DEPLOYMENT). |
+| `dashboard_metrics(from, to, user, tz)` / `employee_performance(from, to)` | Reporting. |
+| `record_client_event(action, details)` | Audit entry for CSV exports. |
+
+## Workflow states
+- **Employee:** invited → pending_approval → active ⇄ paused → completed / exited. Only `active` users pass `is_active_user()`.
+- **Task:** `awaiting_approval` (proposed for someone else by a user without `tasks.assign`) → `not_started` or
+  `assignment_rejected`; then `in_progress` / `blocked` → `submitted` → `revision_required` ↺ / `approved` → `completed`.
+  Tasks with `requires_review = false` go straight from submit to `completed`. `cancelled` by creator.
+- **Follow-up:** pending → completed | rescheduled (new row) | cancelled.
+
+## Metric definitions
+All periods are `[from, to)` in UTC computed from Asia/Kolkata day boundaries.
+
+| Metric | Definition |
+| --- | --- |
+| Call attempts | Count of `call_activities` with `called_at` in period. |
+| Unique leads called | Distinct `lead_id` among those attempts. |
+| Connected | Attempts whose outcome has `call_outcomes.is_connected = true` (a person at the lead was reached: Connected, Call Back, Interested, Not Interested, No Requirement, Meeting Booked, Requested Portfolio/Pricing, Follow-up Required, Do Not Contact). Not connected: Not Answered, Busy, Switched Off, Wrong Number, Other. Configurable per outcome. |
+| Interested prospects | Distinct leads with an outcome in Interested, Requested Portfolio, Requested Pricing, Meeting Booked. |
+| Meetings booked | Attempts with outcome Meeting Booked. (Becomes meeting records in Release 2.) |
+| Qualified leads (performance) | Distinct leads moved to stage `qualified` in the period, credited to the lead owner or the user who moved it. The business’s qualification criteria are still an open decision (PRD §13.5). |
+| Follow-up on time | Completed no later than 24h after `due_at`. |
+| Task done | Status `approved` or `completed`; dated by `approved_at`/`completed_at`. Deadline met = submitted (or completed) ≤ `due_at`. |
+| Lead data completeness | Has phone or email, industry, source and city. |
+| Pipeline by stage | Current snapshot of non-archived leads; **not** filtered by period. |
+Conversion rates shown in the UI state their denominator (e.g. “% of attempts”, “% of connected calls”).
+
+## Normalisation (duplicate matching)
+`normalize_phone`: digits only; strips leading `91` (12 digits), `0` (11 digits) or `091` (13 digits). Mirrored in
+`src/lib/normalize.ts`. Display values are preserved as entered.

@@ -116,7 +116,7 @@ export function LeadDetailPage() {
       )}
 
       <div className="grid gap-5 lg:grid-cols-3">
-        <div className="space-y-5 lg:col-span-1">
+        <div className="order-2 space-y-5 lg:order-none lg:col-span-1">
           {pendingFollowUps.length > 0 && (
             <Card>
               <CardHeader title="Pending follow-ups" />
@@ -172,7 +172,7 @@ export function LeadDetailPage() {
           </Card>
         </div>
 
-        <Card className="lg:col-span-2">
+        <Card className="order-1 lg:order-none lg:col-span-2">
           <div className="border-b border-slate-100 px-3 pt-3">
             <Tabs value={tab} onChange={setTab} items={[
               { value: 'calls', label: 'Calls', count: timeline.data?.calls.length },
