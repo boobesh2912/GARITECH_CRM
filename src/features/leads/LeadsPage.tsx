@@ -1,0 +1,242 @@
+import { useMemo, useState } from 'react'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { Download, Filter, Phone, Plus, Search, Upload } from 'lucide-react'
+import { useAuth } from '@/features/auth/AuthProvider'
+import { downloadCsv, toCsv } from '@/lib/csv'
+import { computeRange, isPast } from '@/lib/dates'
+import { errorMessage } from '@/lib/errors'
+import { formatDate, formatDateTime, formatRelative } from '@/lib/format'
+import { telHref } from '@/lib/normalize'
+import { labelOf, useDirectory, useLookups, useNameOf, useStages } from '@/lib/queries'
+import { supabase } from '@/lib/supabase'
+import { Button, ButtonLink } from '@/components/ui/Button'
+import { Badge, Card, EmptyState, ErrorState, PageHeader, Pagination } from '@/components/ui/display'
+import { Input, Select } from '@/components/ui/form'
+import { PageLoader } from '@/components/ui/Spinner'
+import { useToast } from '@/components/ui/Toast'
+import { buildLeadQuery, emptyLeadFilters, LEADS_PAGE_SIZE, useLeads, type LeadFilters, type LeadListRow } from './api'
+import { StageBadge } from './ui'
+
+function useFilters(): [LeadFilters, (f: Partial<LeadFilters>) => void, number, (p: number) => void] {
+  const [params, setParams] = useSearchParams()
+  const filters: LeadFilters = {
+    search: params.get('q') ?? '',
+    stage: params.get('stage') ?? '',
+    owner: params.get('owner') ?? '',
+    source: params.get('source') ?? '',
+    industry: params.get('industry') ?? '',
+    followUp: (params.get('followUp') as LeadFilters['followUp']) ?? '',
+    archived: params.get('archived') === '1',
+  }
+  const page = Number(params.get('page') ?? 0) || 0
+  const update = (f: Partial<LeadFilters>) => {
+    const next = { ...filters, ...f }
+    const p = new URLSearchParams()
+    if (next.search) p.set('q', next.search)
+    if (next.stage) p.set('stage', next.stage)
+    if (next.owner) p.set('owner', next.owner)
+    if (next.source) p.set('source', next.source)
+    if (next.industry) p.set('industry', next.industry)
+    if (next.followUp) p.set('followUp', next.followUp)
+    if (next.archived) p.set('archived', '1')
+    setParams(p, { replace: true })
+  }
+  const setPage = (n: number) => {
+    const p = new URLSearchParams(params)
+    if (n) p.set('page', String(n)); else p.delete('page')
+    setParams(p, { replace: true })
+  }
+  return [filters, update, page, setPage]
+}
+
+function FollowUpCell({ at }: { at: string | null }) {
+  if (!at) return <span className="text-slate-400">—</span>
+  const overdue = isPast(at)
+  return <span className={overdue ? 'font-medium text-red-700' : 'text-slate-700'}>{overdue ? 'Overdue · ' : ''}{formatDateTime(at)}</span>
+}
+
+export function LeadsPage() {
+  const { profile, can } = useAuth()
+  const toast = useToast()
+  const navigate = useNavigate()
+  const [filters, setFilters, page, setPage] = useFilters()
+  const [searchDraft, setSearchDraft] = useState(filters.search)
+  const [showFilters, setShowFilters] = useState(Boolean(filters.stage || filters.owner || filters.source || filters.industry || filters.followUp || filters.archived))
+  const [exporting, setExporting] = useState(false)
+  const today = useMemo(() => computeRange('today'), [])
+  const dayBounds = { start: today.from.toISOString(), end: today.to.toISOString() }
+  const { data, isLoading, error, refetch, isFetching } = useLeads(filters, page, profile!.id, dayBounds)
+  const { data: stages } = useStages()
+  const { data: sources } = useLookups('lead_source')
+  const { data: industries } = useLookups('industry')
+  const { data: directory } = useDirectory()
+  const nameOf = useNameOf()
+  const activeFilterCount = [filters.stage, filters.owner, filters.source, filters.industry, filters.followUp, filters.archived ? '1' : ''].filter(Boolean).length
+
+  async function exportCsv() {
+    setExporting(true)
+    try {
+      const all: Record<string, unknown>[] = []
+      for (let from = 0; from < 20000; from += 1000) {
+        const res = await buildLeadQuery(filters, profile!.id, dayBounds, '*').order('created_at', { ascending: false }).range(from, from + 999)
+        if (res.error) throw res.error
+        all.push(...(res.data as unknown as Record<string, unknown>[]))
+        if ((res.data?.length ?? 0) < 1000) break
+      }
+      const headers = ['Business', 'Contact person', 'Phone', 'Alt phone', 'Email', 'Website', 'Instagram', 'LinkedIn', 'Address', 'City',
+        'Service area', 'Industry', 'Source', 'Stage', 'Interest', 'Service interest', 'Requirement', 'Estimated value (INR)', 'Owner',
+        'Created by', 'Created at', 'Last contacted', 'Next follow-up', 'Do not contact', 'Lost reason', 'Notes', 'Lead ID']
+      const rows = all.map((l) => [
+        l.business_name, l.contact_person, l.phone, l.alt_phone, l.email, l.website, l.instagram_url, l.linkedin_url, l.address, l.city,
+        l.service_area, labelOf(industries, l.industry_id as string), labelOf(sources, l.source_id as string), labelOf(stages, l.stage_key as string),
+        l.interest_level, l.service_interest, l.requirement, l.estimated_value_paise != null ? Number(l.estimated_value_paise) / 100 : '',
+        nameOf(l.owner_id as string), nameOf(l.created_by as string), l.created_at, l.last_contacted_at, l.next_follow_up_at,
+        l.do_not_contact ? 'yes' : 'no', l.lost_reason, l.notes, l.id,
+      ])
+      downloadCsv(`garitech-leads-${new Date().toISOString().slice(0, 10)}.csv`, toCsv(headers, rows))
+      await supabase.rpc('record_client_event', { p_action: 'export.leads', p_details: { rows: rows.length, filters } })
+      toast.success(`Exported ${rows.length} leads`)
+    } catch (e) {
+      toast.error(errorMessage(e))
+    } finally {
+      setExporting(false)
+    }
+  }
+
+  const rows = data?.rows ?? []
+  return (
+    <div>
+      <PageHeader
+        title="Sales CRM"
+        subtitle={data ? `${data.total} ${filters.archived ? 'archived ' : ''}lead${data.total === 1 ? '' : 's'}${activeFilterCount || filters.search ? ' match your filters' : ''}` : 'Leads and prospects'}
+        actions={<>
+          {can('leads.import') && <ButtonLink to="/leads/import" variant="secondary"><Upload className="size-4" /> Import</ButtonLink>}
+          {can('leads.export') && <Button variant="secondary" loading={exporting} onClick={() => void exportCsv()}><Download className="size-4" /> Export</Button>}
+          {can('leads.create') && <ButtonLink to="/leads/new"><Plus className="size-4" /> New lead</ButtonLink>}
+        </>}
+      />
+
+      <Card className="mb-4 p-3">
+        <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); setFilters({ search: searchDraft.trim() }) }} role="search">
+          <div className="relative flex-1">
+            <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-slate-400" aria-hidden />
+            <Input aria-label="Search leads" placeholder="Search name, contact, city, email or phone" className="pl-9" value={searchDraft}
+              onChange={(e) => setSearchDraft(e.target.value)} onBlur={() => searchDraft.trim() !== filters.search && setFilters({ search: searchDraft.trim() })} />
+          </div>
+          <Button variant={showFilters ? 'dark' : 'secondary'} onClick={() => setShowFilters((v) => !v)} aria-expanded={showFilters}>
+            <Filter className="size-4" /> <span className="hidden sm:inline">Filters</span>
+            {activeFilterCount > 0 && <span className="rounded bg-brand-400 px-1.5 text-xs text-navy-950">{activeFilterCount}</span>}
+          </Button>
+        </form>
+        {showFilters && (
+          <div className="mt-3 grid grid-cols-2 gap-2 md:grid-cols-3 xl:grid-cols-6">
+            <Select aria-label="Stage" value={filters.stage} onChange={(e) => setFilters({ stage: e.target.value })}>
+              <option value="">All stages</option>
+              {stages?.map((s) => <option key={s.key} value={s.key}>{s.label}</option>)}
+            </Select>
+            <Select aria-label="Owner" value={filters.owner} onChange={(e) => setFilters({ owner: e.target.value })}>
+              <option value="">Any owner</option>
+              <option value="me">My leads</option>
+              <option value="unassigned">Unassigned</option>
+              {directory?.list.filter((p) => p.status === 'active').map((p) => <option key={p.id} value={p.id}>{p.full_name}</option>)}
+            </Select>
+            <Select aria-label="Follow-up" value={filters.followUp} onChange={(e) => setFilters({ followUp: e.target.value as LeadFilters['followUp'] })}>
+              <option value="">Any follow-up</option>
+              <option value="overdue">Follow-up overdue</option>
+              <option value="today">Follow-up today</option>
+              <option value="none">No follow-up set</option>
+            </Select>
+            <Select aria-label="Source" value={filters.source} onChange={(e) => setFilters({ source: e.target.value })}>
+              <option value="">All sources</option>
+              {sources?.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
+            </Select>
+            <Select aria-label="Industry" value={filters.industry} onChange={(e) => setFilters({ industry: e.target.value })}>
+              <option value="">All industries</option>
+              {industries?.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
+            </Select>
+            <Select aria-label="Archived" value={filters.archived ? '1' : ''} onChange={(e) => setFilters({ archived: e.target.value === '1' })}>
+              <option value="">Active leads</option>
+              <option value="1">Archived leads</option>
+            </Select>
+            {activeFilterCount > 0 && (
+              <Button variant="ghost" size="sm" className="col-span-2 justify-self-start md:col-span-1" onClick={() => setFilters({ ...emptyLeadFilters, search: filters.search })}>
+                Clear filters
+              </Button>
+            )}
+          </div>
+        )}
+      </Card>
+
+      <Card className={isFetching && !isLoading ? 'opacity-70 transition-opacity' : ''}>
+        {isLoading ? <PageLoader /> : error ? <ErrorState message={errorMessage(error)} onRetry={() => void refetch()} /> : rows.length === 0 ? (
+          <EmptyState
+            title={filters.search || activeFilterCount ? 'No leads match' : 'No leads yet'}
+            description={filters.search || activeFilterCount ? 'Try a different search or clear the filters.' : 'Add your first prospect or import your existing lead sheet.'}
+            action={can('leads.create') && !filters.search && !activeFilterCount ? <ButtonLink to="/leads/new"><Plus className="size-4" /> New lead</ButtonLink> : undefined}
+          />
+        ) : (
+          <>
+            {/* Mobile cards */}
+            <ul className="divide-y divide-slate-100 md:hidden">
+              {rows.map((l) => <LeadCard key={l.id} lead={l} ownerName={nameOf(l.owner_id)} />)}
+            </ul>
+            {/* Desktop table */}
+            <div className="hidden overflow-x-auto md:block">
+              <table className="w-full text-left text-sm">
+                <thead className="border-b border-slate-200 text-xs font-medium tracking-wide text-slate-500 uppercase">
+                  <tr>
+                    <th scope="col" className="px-4 py-3">Lead</th>
+                    <th scope="col" className="px-4 py-3">Stage</th>
+                    <th scope="col" className="px-4 py-3">Owner</th>
+                    <th scope="col" className="px-4 py-3">Last contacted</th>
+                    <th scope="col" className="px-4 py-3">Next follow-up</th>
+                    <th scope="col" className="px-4 py-3">Added</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {rows.map((l) => (
+                    <tr key={l.id} className="cursor-pointer hover:bg-slate-50" onClick={() => navigate(`/leads/${l.id}`)}>
+                      <td className="px-4 py-3">
+                        <Link to={`/leads/${l.id}`} className="font-medium text-navy-950 hover:underline" onClick={(e) => e.stopPropagation()}>{l.business_name}</Link>
+                        <div className="text-xs text-slate-500">{[l.contact_person, l.city, l.phone].filter(Boolean).join(' · ') || '—'}</div>
+                        {l.do_not_contact && <Badge tone="red" className="mt-1">Do not contact</Badge>}
+                      </td>
+                      <td className="px-4 py-3"><StageBadge stageKey={l.stage_key} /></td>
+                      <td className="px-4 py-3 text-slate-700">{l.owner_id ? nameOf(l.owner_id) : <span className="text-slate-400">Unassigned</span>}</td>
+                      <td className="px-4 py-3 text-slate-700">{l.last_contacted_at ? formatRelative(l.last_contacted_at) : <span className="text-slate-400">Never</span>}</td>
+                      <td className="px-4 py-3"><FollowUpCell at={l.next_follow_up_at} /></td>
+                      <td className="px-4 py-3 text-slate-500">{formatDate(l.created_at)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <Pagination page={page} pageSize={LEADS_PAGE_SIZE} total={data?.total ?? 0} onPage={setPage} />
+          </>
+        )}
+      </Card>
+    </div>
+  )
+}
+
+function LeadCard({ lead: l, ownerName }: { lead: LeadListRow; ownerName: string }) {
+  const tel = telHref(l.phone)
+  return (
+    <li className="flex items-start gap-3 px-4 py-3">
+      <Link to={`/leads/${l.id}`} className="min-w-0 flex-1">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="font-medium text-navy-950">{l.business_name}</span>
+          <StageBadge stageKey={l.stage_key} />
+          {l.do_not_contact && <Badge tone="red">DNC</Badge>}
+        </div>
+        <p className="mt-0.5 truncate text-xs text-slate-500">{[l.contact_person, l.city].filter(Boolean).join(' · ') || '—'} · {l.owner_id ? ownerName : 'Unassigned'}</p>
+        <p className="mt-1 text-xs"><FollowUpCell at={l.next_follow_up_at} /></p>
+      </Link>
+      {tel && !l.do_not_contact && (
+        <a href={tel} className="rounded-full bg-emerald-50 p-3 text-emerald-700 ring-1 ring-emerald-200" aria-label={`Call ${l.business_name}`}>
+          <Phone className="size-5" />
+        </a>
+      )}
+    </li>
+  )
+}

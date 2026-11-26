@@ -235,6 +235,7 @@ describe('dashboard metrics', () => {
     await rejects(asUser(t.salesA, `select * from public.employee_performance($1, $2)`, [from, to]), /permission/)
     const perf = await asUser(t.founder, `select * from public.employee_performance($1, $2)`, [from, to])
     const a = perf.find((r) => r.profile_id === t.salesA)
-    expect(Number(a.call_attempts)).toBeGreaterThanOrEqual(4)
+    expect(a).toBeDefined()
+    expect(Number(a!.call_attempts)).toBeGreaterThanOrEqual(4)
   })
 })
