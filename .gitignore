@@ -1,0 +1,15 @@
+node_modules
+dist
+dist-ssr
+*.local
+.env
+.env.*
+!.env.example
+.localdb
+coverage
+test-results
+playwright-report
+*.tsbuildinfo
+.DS_Store
+supabase/.temp
+supabase/.branches
