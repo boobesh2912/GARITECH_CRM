@@ -30,7 +30,8 @@ const profiles = [
   { id: 'f0000000-0000-4000-8000-000000000003', email: 'new@example.test', full_name: 'Pending Person', phone: null, avatar_url: null, role_id: 'r2', status: 'pending_approval', designation: null, department: null, approved_at: null, created_at: iso(-30), role: roles[1] },
 ]
 const stages = ['new', 'researching', 'ready_to_call', 'attempted_contact', 'connected', 'interested', 'qualified', 'meeting_booked', 'proposal_sent', 'negotiation', 'won', 'lost', 'nurture']
-  .map((k, i) => ({ key: k, label: k.replace(/_/g, ' ').replace(/^\w/, (c) => c.toUpperCase()), sort_order: i * 10, is_closed: k === 'won' || k === 'lost', is_won: k === 'won' }))
+  .map((k, i) => ({ key: k, label: k.replace(/_/g, ' ').replace(/^\w/, (c) => c.toUpperCase()), sort_order: i * 10, is_closed: k === 'won' || k === 'lost', is_won: k === 'won', channels: ['new', 'researching', 'ready_to_call', 'attempted_contact', 'connected'].includes(k) ? ['call'] : ['call', 'linkedin'] }))
+  .concat(['li_found', 'li_request_sent', 'li_connected', 'li_messaged', 'li_replied'].map((k, i) => ({ key: k, label: ['Found on LinkedIn', 'Request sent', 'Connected', 'Messaged', 'Replied'][i], sort_order: 11 + i, is_closed: false, is_won: false, channels: ['linkedin'] })))
 const outcomes = [['connected', true], ['not_answered', false], ['busy', false], ['call_back', true], ['interested', true], ['not_interested', true], ['meeting_booked', true], ['wrong_number', false]]
   .map(([k, c], i) => ({ key: k, label: k.replace(/_/g, ' ').replace(/^\w/, (x) => x.toUpperCase()), sort_order: i, is_connected: c, asks_reason: k === 'not_interested', suggested_stage: null, is_active: true }))
 const lookups = [
@@ -47,7 +48,9 @@ const lead = (i, extra = {}) => ({
   estimated_value_paise: 2500000, call_priority: i === 3 ? 3 : i, call_order: i, rating: 4.6, review_count: 12, maps_url: 'https://maps.example.test', place_id: 'x', external_id: `DV-00${i}`, notes: null, lost_reason: null, do_not_contact: false, last_contacted_at: iso(-60), next_follow_up_at: i === 2 ? iso(-120) : iso(600),
   owner_id: INTERN, created_by: INTERN, archived_at: null, created_at: iso(-3000), updated_at: iso(-60), ...extra,
 })
-const leads = [lead(1), lead(2), lead(3, { owner_id: null })]
+const leads = [lead(1, { channel: 'call' }), lead(2, { channel: 'call' }), lead(3, { owner_id: null, channel: 'call' }),
+  lead(1, { id: 'a0000000-0000-4000-8000-0000000000li', business_name: 'Dr Asha Menon', contact_person: 'Dr Asha Menon', channel: 'linkedin', stage_key: 'li_messaged', headline: 'Counselling psychologist · private practice', company: 'Mindful Asha', linkedin_url: 'https://www.linkedin.com/in/asha-menon', phone: null, call_priority: 1, rating: null, review_count: null, maps_url: null })]
+leads.forEach((l) => { l.channel = l.channel || 'call'; l.headline = l.headline ?? null; l.company = l.company ?? null })
 const calls = [
   { id: 'c1', lead_id: leads[0].id, caller_id: INTERN, called_at: iso(-60), outcome_key: 'interested', duration_seconds: 240, notes: 'Asked for portfolio', next_action: 'Book meeting', rejection_reason_id: null, stage_before: 'connected', stage_after: 'interested', follow_up_id: null, created_at: iso(-60), lead: { id: leads[0].id, business_name: leads[0].business_name } },
   { id: 'c2', lead_id: leads[1].id, caller_id: INTERN, called_at: iso(-30), outcome_key: 'not_answered', duration_seconds: null, notes: null, next_action: null, rejection_reason_id: null, stage_before: 'new', stage_after: 'attempted_contact', follow_up_id: null, created_at: iso(-30), lead: { id: leads[1].id, business_name: leads[1].business_name } },
@@ -75,6 +78,7 @@ const TABLES = {
   profiles, roles, pipeline_stages: stages, call_outcomes: outcomes, lookup_values: lookups, leads, call_activities: calls, follow_ups: followUps,
   tasks, lead_assignments: [], lead_stage_history: [], task_reviews: [], task_comments: [], task_status_history: [], task_attachments: [],
   task_assignment_requests: [], task_recurrences: [], notifications: [], invitations: [], employee_details: [], stipend_history: [], employee_documents: [],
+  outreach_activities: [{ id: 'o1', lead_id: 'a0000000-0000-4000-8000-0000000000li', actor_id: INTERN, occurred_at: iso(-400), kind: 'connection_request', notes: 'No note', stage_before: 'li_found', stage_after: 'li_request_sent', follow_up_id: null }, { id: 'o2', lead_id: 'a0000000-0000-4000-8000-0000000000li', actor_id: INTERN, occurred_at: iso(-100), kind: 'message_sent', notes: 'Intro DM about reels', stage_before: 'li_request_sent', stage_after: 'li_messaged', follow_up_id: null }],
   announcements: [{ id: 'an1', kind: 'meeting', title: 'Daily standup 11 AM', body: 'Be on time', url: 'https://meet.example.test/abc', starts_at: iso(60), audience: null, pinned: true, created_by: FOUNDER, created_at: iso(-20) }],
   attendance_sessions: [{ id: 's1', profile_id: INTERN, checked_in_at: iso(-95), checked_out_at: null, work_note: null, closed_by: null }],
   finance_entries: [
@@ -85,6 +89,7 @@ const TABLES = {
 }
 const RPC = {
   my_permissions: allPerms, dashboard_metrics: metrics, generate_recurring_tasks: 0, find_lead_duplicates: [], employee_performance: [],
+  linkedin_metrics: { prospects_added: 12, requests_sent: 40, accepted: 14, messages_sent: 11, replies: 4, meetings_booked: 1, in_pipeline: 120, by_stage: [], by_person: [] },
   finance_overview: { invested_paise: 1000000, returns_paise: 300000, expenses_paise: 1500000, balance_paise: -200000, return_on_investment_pct: 30.0, entries: 3, by_category: [{ category: 'Software & tools', amount_paise: 1500000 }], by_month: [{ month: '2026-11', invested_paise: 1000000, returns_paise: 300000, expenses_paise: 1500000 }] },
   attendance_summary: [{ profile_id: INTERN, full_name: 'Test Intern', seconds_worked: 19800, days_present: 3, sessions: 4, checked_in_now: true, since: iso(-95), looks_forgotten: false }],
   check_invitation: [{ valid: true, reason: null, role_name: 'Sales intern', email: null }],
@@ -132,6 +137,11 @@ const SCREENS = [
   ['tasks', '/tasks', true],
   ['tasks-board', '/tasks?layout=board', true],
   ['leads-board', '/leads?view=board', true],
+  ['linkedin', '/linkedin', true],
+  ['linkedin-list', '/linkedin?view=list', true],
+  ['linkedin-new', '/linkedin/new', true],
+  ['linkedin-lead', '/leads/a0000000-0000-4000-8000-0000000000li', true],
+  ['import-linkedin', '/leads/import?channel=linkedin', true],
   ['money', '/money', true],
   ['attendance', '/attendance', true],
   ['task-detail', '/tasks/t1', true],

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.0 — 2026-11-30
+- LinkedIn outreach channel: migration 0009 (channel, LinkedIn stages, outreach activities, metrics, URL duplicate matching),
+  LinkedIn board/list page, quick Add prospect, Log LinkedIn activity, importer upgrades (priority/rating/maps/stage/channel).
+- Tests: 63 DB, 23 unit, 25-screen render check.
+
 ## 0.2.0 — 2026-11-29
 - Migrations 0006–0008: departments, invitation engagement dates, extend engagement, lead priority/rating/maps fields,
   plain-language permissions, money board, team board, check-in/out.

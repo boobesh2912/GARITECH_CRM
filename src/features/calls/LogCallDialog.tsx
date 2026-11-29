@@ -17,7 +17,7 @@ const FOLLOW_UP_SUGGESTED = new Set(['call_back', 'follow_up_required', 'interes
 interface Props {
   open: boolean
   onClose: () => void
-  lead: Pick<Lead, 'id' | 'business_name' | 'phone' | 'stage_key' | 'do_not_contact'>
+  lead: Pick<Lead, 'id' | 'business_name' | 'phone' | 'stage_key' | 'do_not_contact'> & { channel?: 'call' | 'linkedin' }
   canChangeStage: boolean
 }
 
@@ -41,6 +41,8 @@ function LogCallForm({ lead, canChangeStage, onDone }: { lead: Props['lead']; ca
   const { data: reasons } = useLookups('rejection_reason')
   const logCall = useLogCall()
   const [clientRef] = useState(() => crypto.randomUUID())
+  const channel = lead.channel ?? 'call'
+  const channelStages = (stages ?? []).filter((s) => s.channels.includes(channel))
   const [outcome, setOutcome] = useState('')
   const [notes, setNotes] = useState('')
   const [nextAction, setNextAction] = useState('')
@@ -59,7 +61,7 @@ function LogCallForm({ lead, canChangeStage, onDone }: { lead: Props['lead']; ca
   function pick(key: string) {
     setOutcome(key)
     const o = outcomes?.find((x) => x.key === key)
-    if (!stageTouched) setStage(o?.suggested_stage && canChangeStage ? o.suggested_stage : lead.stage_key)
+    if (!stageTouched) setStage(o?.suggested_stage && canChangeStage && channelStages.some((s) => s.key === o.suggested_stage) ? o.suggested_stage : lead.stage_key)
     if (!followUpTouched) setWantFollowUp(FOLLOW_UP_SUGGESTED.has(key))
   }
 
@@ -136,7 +138,7 @@ function LogCallForm({ lead, canChangeStage, onDone }: { lead: Props['lead']; ca
         <Field label="Pipeline stage after this call" hint={stage !== lead.stage_key ? 'The stage will be updated.' : 'Stage stays the same.'}>
           {(id, d) => (
             <Select id={id} aria-describedby={d} value={stage} onChange={(e) => { setStage(e.target.value); setStageTouched(true) }}>
-              {stages?.map((s) => <option key={s.key} value={s.key}>{s.label}</option>)}
+              {channelStages.map((s) => <option key={s.key} value={s.key}>{s.label}</option>)}
             </Select>
           )}
         </Field>

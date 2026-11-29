@@ -101,6 +101,7 @@ export interface PipelineStage {
   sort_order: number
   is_closed: boolean
   is_won: boolean
+  channels: Array<'call' | 'linkedin'>
 }
 
 export interface CallOutcome {
@@ -146,6 +147,9 @@ export interface Lead {
   archived_at: string | null
   created_at: string
   updated_at: string
+  channel: 'call' | 'linkedin'
+  headline: string | null
+  company: string | null
   call_priority: 1 | 2 | 3 | null
   call_order: number | null
   rating: number | null
@@ -166,7 +170,7 @@ export interface DuplicateMatch {
   owner_id: string | null
   archived_at: string | null
   created_at: string
-  match_reasons: Array<'phone' | 'email' | 'website' | 'name_location'>
+  match_reasons: Array<'phone' | 'email' | 'website' | 'linkedin' | 'name_location'>
 }
 
 export interface LeadAssignment {
@@ -475,4 +479,31 @@ export interface AttendanceRow {
   checked_in_now: boolean | null
   since: string | null
   looks_forgotten: boolean
+}
+
+export type OutreachKind =
+  | 'connection_request' | 'connection_accepted' | 'message_sent' | 'reply_received' | 'inmail' | 'comment' | 'profile_view' | 'meeting' | 'note'
+
+export interface OutreachActivity {
+  id: string
+  lead_id: string
+  actor_id: string | null
+  occurred_at: string
+  kind: OutreachKind
+  notes: string | null
+  stage_before: string | null
+  stage_after: string | null
+  follow_up_id: string | null
+}
+
+export interface LinkedInMetrics {
+  prospects_added: number
+  requests_sent: number
+  accepted: number
+  messages_sent: number
+  replies: number
+  meetings_booked: number
+  in_pipeline: number
+  by_stage: Array<{ key: string; label: string; count: number }>
+  by_person: Array<{ id: string; full_name: string; requests_sent: number; accepted: number; messages_sent: number; replies: number; prospects_added: number }>
 }

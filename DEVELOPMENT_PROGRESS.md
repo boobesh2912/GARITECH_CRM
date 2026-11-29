@@ -1,6 +1,6 @@
 # Development progress
 
-_Last updated: 2026-11-29 (session 2)._
+_Last updated: 2026-11-30 (session 2)._
 
 ## Status by release
 ### Release 1 — Sales & team foundation (MVP): **built, not yet deployed**
@@ -37,6 +37,16 @@ _Last updated: 2026-11-29 (session 2)._
 | Daily motivational quote on login and dashboard; casual copy; matte look | Done |
 | Lead import tooling: `scripts/xlsx-leads-to-sql.py` (211 leads, 5 already-called skipped) | Done — data files live in git-ignored `data/` |
 
+### Session 2b — LinkedIn channel (30 Nov)
+| Area | State |
+| --- | --- |
+| `leads.channel` (call / linkedin), headline, company, LinkedIn-URL duplicate matching | Done (migration 0009) |
+| LinkedIn pipeline stages (Found → Request sent → Connected → Messaged → Replied, then shared stages); boards/filters per channel | Done |
+| `outreach_activities` + `log_outreach` (separate from calls so call metrics stay honest) + `linkedin_metrics` | Done |
+| UI: LinkedIn page (board/list + outreach stats), quick “Add prospect”, Log LinkedIn activity, outreach tab on lead | Done |
+| CSV importer: new columns (priority, rating, maps, sheet id, headline, company, stage), channel mode, stage-after-import | Done |
+| `scripts/xlsx-linkedin-to-csv.py`: 374 log rows → 298 people (+history in notes) | Done (data in git-ignored `data/`) |
+
 ### Not started (no UI or stubs exist — intentionally)
 Release 2: meetings + Google Calendar, lead→client conversion, clients, projects, content workflow, deliverables.
 Release 3: proposals, PDF, invoices, payments, expenses, stipend payments, finance dashboard.
@@ -45,8 +55,8 @@ Release 4: Gemini assistant, automated summaries.
 ## Verification (session 1)
 - `npm run typecheck`, `npm run lint`: clean. `npm run build`: OK (main chunk ~162 kB gzip).
 - Unit tests: 15 passed (dates/IST, phone normalisation, CSV parse/escape, money).
-- DB tests: 58 passed against local Postgres 16 + Supabase shim, as founder/manager/sales A/sales B/content/pending.
-- UI smoke: 20 screens × (Pixel 7, 1366px) rendered with no runtime errors and no horizontal overflow — using
+- DB tests: 63 passed against local Postgres 16 + Supabase shim, as founder/manager/sales A/sales B/content/pending.
+- UI smoke: 25 screens × (Pixel 7, 1366px) rendered with no runtime errors and no horizontal overflow — using
   **mocked** Supabase responses. The app has **not** yet been run against a real Supabase project.
 
 ## Blockers / needs from owner
@@ -73,3 +83,5 @@ Release 4: Gemini assistant, automated summaries.
 - Money board is visible to all roles by the owner’s choice; remove `finance.view` from a role in Settings → Roles to hide it.
 - Check-in is self-reported by design (PRD said no invasive tracking). It is not used in performance scoring.
 - Board drag-and-drop uses native HTML5 DnD (no dependency); keyboard-only users use the lead/task page.
+- LinkedIn: no scraping and no API integration (manual save / CSV import only). The imported LinkedIn people have no profile URLs (the sheet had none) — add them as you go so duplicate matching works.
+- Calendar/email sync, LinkedIn message templates and a nurture-cadence reminder (auto follow-ups every N days) are good next steps.

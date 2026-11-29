@@ -4,6 +4,7 @@ import { Download, Filter, KanbanSquare, List, Phone, Plus, Search, Star, Upload
 import { useAuth } from '@/features/auth/AuthProvider'
 import { downloadCsv, toCsv } from '@/lib/csv'
 import { computeRange, isPast } from '@/lib/dates'
+import { LinkedInStats } from './LinkedInStats'
 import { errorMessage } from '@/lib/errors'
 import { formatDate, formatDateTime, formatRelative } from '@/lib/format'
 import { telHref } from '@/lib/normalize'
@@ -19,7 +20,7 @@ import { BOARD_LIMIT, buildLeadQuery, emptyLeadFilters, LEADS_PAGE_SIZE, useLead
 import { CallPriorityBadge, StageBadge } from './ui'
 
 type View = 'list' | 'board'
-function useFilters(): [LeadFilters, (f: Partial<LeadFilters>) => void, number, (p: number) => void, View, (v: View) => void] {
+function useFilters(fixedChannel?: 'linkedin'): [LeadFilters, (f: Partial<LeadFilters>) => void, number, (p: number) => void, View, (v: View) => void] {
   const [params, setParams] = useSearchParams()
   const filters: LeadFilters = {
     search: params.get('q') ?? '',
@@ -29,6 +30,7 @@ function useFilters(): [LeadFilters, (f: Partial<LeadFilters>) => void, number, 
     industry: params.get('industry') ?? '',
     followUp: (params.get('followUp') as LeadFilters['followUp']) ?? '',
     priority: (params.get('priority') as LeadFilters['priority']) ?? '',
+    channel: fixedChannel ?? ((params.get('channel') as LeadFilters['channel']) ?? ''),
     sort: params.get('sort') === 'priority' ? 'priority' : 'new',
     archived: params.get('archived') === '1',
   }
@@ -43,6 +45,8 @@ function useFilters(): [LeadFilters, (f: Partial<LeadFilters>) => void, number, 
     if (next.industry) p.set('industry', next.industry)
     if (next.followUp) p.set('followUp', next.followUp)
     if (next.priority) p.set('priority', next.priority)
+    if (!fixedChannel && next.channel) p.set('channel', next.channel)
+    if (params.get('view') === 'list') p.set('view', 'list')
     if (next.sort === 'priority') p.set('sort', 'priority')
     if (params.get('view') === 'board') p.set('view', 'board')
     if (next.archived) p.set('archived', '1')
@@ -53,10 +57,11 @@ function useFilters(): [LeadFilters, (f: Partial<LeadFilters>) => void, number, 
     if (n) p.set('page', String(n)); else p.delete('page')
     setParams(p, { replace: true })
   }
-  const view: View = params.get('view') === 'board' ? 'board' : 'list'
+  const defaultView: View = fixedChannel === 'linkedin' ? 'board' : 'list'
+  const view: View = params.get('view') === 'board' ? 'board' : params.get('view') === 'list' ? 'list' : defaultView
   const setView = (v: View) => {
     const p = new URLSearchParams(params)
-    if (v === 'board') p.set('view', 'board'); else p.delete('view')
+    p.set('view', v)
     p.delete('page')
     setParams(p, { replace: true })
   }
@@ -69,11 +74,12 @@ function FollowUpCell({ at }: { at: string | null }) {
   return <span className={overdue ? 'font-medium text-red-700' : 'text-slate-700'}>{overdue ? 'Overdue · ' : ''}{formatDateTime(at)}</span>
 }
 
-export function LeadsPage() {
+export function LeadsPage({ channel }: { channel?: 'linkedin' } = {}) {
+  const isLinkedIn = channel === 'linkedin'
   const { profile, can } = useAuth()
   const toast = useToast()
   const navigate = useNavigate()
-  const [filters, setFilters, page, setPage, view, setView] = useFilters()
+  const [filters, setFilters, page, setPage, view, setView] = useFilters(channel)
   const [searchDraft, setSearchDraft] = useState(filters.search)
   const [showFilters, setShowFilters] = useState(Boolean(filters.stage || filters.owner || filters.source || filters.industry || filters.followUp || filters.priority || filters.archived))
   const [exporting, setExporting] = useState(false)
@@ -84,11 +90,12 @@ export function LeadsPage() {
   const { data, isLoading, error, refetch, isFetching } = view === 'board' ? boardQ : listQ
   const moveStage = useMoveLeadStage()
   const { data: stages } = useStages()
+  const channelStages = (stages ?? []).filter((s) => !filters.channel || s.channels.includes(filters.channel))
   const { data: sources } = useLookups('lead_source')
   const { data: industries } = useLookups('industry')
   const { data: directory } = useDirectory()
   const nameOf = useNameOf()
-  const activeFilterCount = [filters.stage, filters.owner, filters.source, filters.industry, filters.followUp, filters.priority, filters.archived ? '1' : ''].filter(Boolean).length
+  const activeFilterCount = [filters.stage, filters.owner, filters.source, filters.industry, filters.followUp, filters.priority, isLinkedIn ? '' : filters.channel, filters.archived ? '1' : ''].filter(Boolean).length
 
   async function exportCsv() {
     setExporting(true)
@@ -124,12 +131,12 @@ export function LeadsPage() {
   return (
     <div>
       <PageHeader
-        title="Sales CRM"
+        title={isLinkedIn ? 'LinkedIn outreach 🤝' : 'Sales CRM'}
         subtitle={data ? `${data.total} ${filters.archived ? 'archived ' : ''}lead${data.total === 1 ? '' : 's'}${activeFilterCount || filters.search ? ' match your filters' : ''}` : 'Leads and prospects'}
         actions={<>
-          {can('leads.import') && <ButtonLink to="/leads/import" variant="secondary"><Upload className="size-4" /> Import</ButtonLink>}
+          {can('leads.import') && <ButtonLink to={isLinkedIn ? '/leads/import?channel=linkedin' : '/leads/import'} variant="secondary"><Upload className="size-4" /> Import</ButtonLink>}
           {can('leads.export') && <Button variant="secondary" loading={exporting} onClick={() => void exportCsv()}><Download className="size-4" /> Export</Button>}
-          {can('leads.create') && <ButtonLink to="/leads/new"><Plus className="size-4" /> New lead</ButtonLink>}
+          {can('leads.create') && <ButtonLink to={isLinkedIn ? '/linkedin/new' : '/leads/new'}><Plus className="size-4" /> {isLinkedIn ? 'Add prospect' : 'New lead'}</ButtonLink>}
         </>}
       />
 
@@ -157,7 +164,7 @@ export function LeadsPage() {
           <div className="mt-3 grid grid-cols-2 gap-2 md:grid-cols-3 xl:grid-cols-6">
             <Select aria-label="Stage" value={filters.stage} onChange={(e) => setFilters({ stage: e.target.value })}>
               <option value="">All stages</option>
-              {stages?.map((s) => <option key={s.key} value={s.key}>{s.label}</option>)}
+              {channelStages.map((s) => <option key={s.key} value={s.key}>{s.label}</option>)}
             </Select>
             <Select aria-label="Owner" value={filters.owner} onChange={(e) => setFilters({ owner: e.target.value })}>
               <option value="">Any owner</option>
@@ -179,6 +186,11 @@ export function LeadsPage() {
               <option value="">All industries</option>
               {industries?.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
             </Select>
+            {!isLinkedIn && (
+              <Select aria-label="Channel" value={filters.channel} onChange={(e) => setFilters({ channel: e.target.value as LeadFilters['channel'] })}>
+                <option value="">All channels</option><option value="call">Cold calling</option><option value="linkedin">LinkedIn</option>
+              </Select>
+            )}
             <Select aria-label="Priority" value={filters.priority} onChange={(e) => setFilters({ priority: e.target.value as LeadFilters['priority'] })}>
               <option value="">Any priority</option>
               <option value="1">🔥 Hot</option><option value="2">Warm</option><option value="3">Normal</option>
@@ -201,6 +213,8 @@ export function LeadsPage() {
         )}
       </Card>
 
+      {isLinkedIn && <LinkedInStats />}
+
       <div role="radiogroup" aria-label="View" className="mb-3 inline-flex rounded-lg bg-slate-200/60 p-1 sm:hidden">
         {([['list', 'List'], ['board', 'Board']] as const).map(([v, label]) => (
           <button key={v} type="button" role="radio" aria-checked={view === v} onClick={() => setView(v)}
@@ -216,7 +230,7 @@ export function LeadsPage() {
                 Showing the first {BOARD_LIMIT} of {data?.total} leads. Use filters (priority, owner, stage) to focus the board.
               </p>
             )}
-            <LeadBoard rows={rows} nameOf={nameOf} stages={stages ?? []} canMoveAny={can('leads.edit_all')} meId={profile!.id}
+            <LeadBoard rows={rows} nameOf={nameOf} stages={channelStages} canMoveAny={can('leads.edit_all')} meId={profile!.id}
               onMove={async (id, stage) => {
                 try { await moveStage.mutateAsync({ id, stage }); toast.success('Moved') }
                 catch (e) { toast.error(errorMessage(e)); throw e }
@@ -256,7 +270,7 @@ export function LeadsPage() {
                     <tr key={l.id} className="cursor-pointer hover:bg-slate-50" onClick={() => navigate(`/leads/${l.id}`)}>
                       <td className="px-4 py-3">
                         <Link to={`/leads/${l.id}`} className="font-medium text-navy-950 hover:underline" onClick={(e) => e.stopPropagation()}>{l.business_name}</Link>
-                        <div className="text-xs text-slate-500">{[l.contact_person, l.city, l.phone].filter(Boolean).join(' · ') || '—'}</div>
+                        <div className="text-xs text-slate-500">{(l.channel === 'linkedin' ? [l.headline, l.company] : [l.contact_person, l.city, l.phone]).filter(Boolean).join(' · ') || '—'}</div>
                         <div className="mt-1 flex flex-wrap gap-1"><CallPriorityBadge priority={l.call_priority} />{l.do_not_contact && <Badge tone="red">Do not contact</Badge>}</div>
                       </td>
                       <td className="px-4 py-3"><StageBadge stageKey={l.stage_key} /></td>
@@ -295,7 +309,7 @@ function LeadBoard({ rows, nameOf, stages, canMoveAny, meId, onMove }: {
       renderCard={(l) => (
         <div>
           <Link to={`/leads/${l.id}`} draggable={false} className="block text-sm font-medium text-navy-950 hover:underline">{l.business_name}</Link>
-          <p className="mt-0.5 truncate text-xs text-slate-500">{[l.service_area ?? l.city, l.contact_person].filter(Boolean).join(' · ') || '—'}</p>
+          <p className="mt-0.5 truncate text-xs text-slate-500">{l.channel === 'linkedin' ? (l.headline ?? l.company ?? '—') : ([l.service_area ?? l.city, l.contact_person].filter(Boolean).join(' · ') || '—')}</p>
           <div className="mt-2 flex flex-wrap items-center gap-1.5">
             <CallPriorityBadge priority={l.call_priority} />
             {l.rating != null && <span className="inline-flex items-center gap-0.5 text-xs text-slate-600"><Star className="size-3 fill-brand-400 text-brand-500" aria-hidden />{l.rating.toFixed(1)}{l.review_count != null && <span className="text-slate-400"> ({l.review_count})</span>}</span>}
@@ -322,7 +336,7 @@ function LeadCard({ lead: l, ownerName }: { lead: LeadListRow; ownerName: string
           <CallPriorityBadge priority={l.call_priority} />
           {l.do_not_contact && <Badge tone="red">DNC</Badge>}
         </div>
-        <p className="mt-0.5 truncate text-xs text-slate-500">{[l.contact_person, l.city].filter(Boolean).join(' · ') || '—'} · {l.owner_id ? ownerName : 'Unassigned'}</p>
+        <p className="mt-0.5 truncate text-xs text-slate-500">{(l.channel === 'linkedin' ? [l.headline] : [l.contact_person, l.city]).filter(Boolean).join(' · ') || '—'} · {l.owner_id ? ownerName : 'Unassigned'}</p>
         <p className="mt-1 text-xs"><FollowUpCell at={l.next_follow_up_at} /></p>
       </Link>
       {tel && !l.do_not_contact && (

@@ -14,6 +14,7 @@ PostgreSQL on Supabase. Migrations in `supabase/migrations/` (apply in filename 
 | `…0006_people_leads` | `department` lookup + `add_department`; invitation start/end/type; `extend_engagement`; lead `call_priority/call_order/rating/review_count/maps_url/place_id/external_id`; plain-language permission text |
 | `…0007_finance_board` | `finance_entries` (+ `add_/archive_finance_entry`, `finance_overview`); `announcements` (+ `post_/archive_announcement`) |
 | `…0008_attendance` | `attendance_sessions` (one open per person), `check_in`, `check_out`, `force_check_out`, `attendance_summary` |
+| `…0009_linkedin` | `leads.channel/headline/company/linkedin_normalized`; `pipeline_stages.channels` + 5 LinkedIn stages; `outreach_activities`, `log_outreach`, `linkedin_metrics`; URL-aware `find_lead_duplicates` |
 
 ## Key RPCs (all re-check permissions)
 | Function | Purpose |
@@ -66,3 +67,8 @@ Opening entries (owner-provided, 29 Nov 2026) are in `supabase/seed/opening_fina
 
 ## Attendance
 Hours = sum of (check-out − check-in) per session; open sessions count to “now” (or end of range). A session open > 16 h is flagged “forgot to check out”.
+
+## LinkedIn metrics
+Requests sent = `connection_request` touches; Accepted = `connection_accepted`; Messages = `message_sent` + `inmail`; Replies = `reply_received`;
+Calls booked = distinct linkedin leads moved to `meeting_booked` in the period. Acceptance rate = accepted ÷ requests sent; reply rate = replies ÷ messages sent
+(UI states these denominators). Outreach never counts as a call attempt.

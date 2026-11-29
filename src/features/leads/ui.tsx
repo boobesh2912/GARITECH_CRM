@@ -6,6 +6,7 @@ const STAGE_TONES: Record<string, Tone> = {
   new: 'neutral', researching: 'neutral', ready_to_call: 'navy', attempted_contact: 'amber', connected: 'blue',
   interested: 'brand', qualified: 'purple', meeting_booked: 'purple', proposal_sent: 'blue', negotiation: 'blue',
   won: 'green', lost: 'red', nurture: 'neutral',
+  li_found: 'neutral', li_request_sent: 'amber', li_connected: 'blue', li_messaged: 'navy', li_replied: 'brand',
 }
 
 export function StageBadge({ stageKey }: { stageKey: string }) {

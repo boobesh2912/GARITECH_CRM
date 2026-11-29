@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import {
   BarChart3, Bell, CalendarClock, CheckSquare, LayoutDashboard, LogOut, Menu, Settings, Users, Contact, X, UserCircle,
-  WifiOff, Timer, Wallet,
+  WifiOff, Timer, Wallet, Network,
 } from 'lucide-react'
 import { useQuery } from '@tanstack/react-query'
 import { cn } from '@/lib/cn'
@@ -17,6 +17,7 @@ interface NavItem { to: string; label: string; icon: typeof LayoutDashboard; per
 const NAV: NavItem[] = [
   { to: '/', label: 'Overview', icon: LayoutDashboard, mobile: true, end: true },
   { to: '/leads', label: 'Sales CRM', icon: Contact, perm: ['leads.view'], mobile: true },
+  { to: '/linkedin', label: 'LinkedIn', icon: Network, perm: ['leads.view'] },
   { to: '/follow-ups', label: 'Follow-ups', icon: CalendarClock, perm: ['leads.view'], mobile: true },
   { to: '/tasks', label: 'Tasks', icon: CheckSquare, mobile: true },
   { to: '/attendance', label: 'Check-ins', icon: Timer },

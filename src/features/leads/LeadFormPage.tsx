@@ -20,13 +20,14 @@ interface FormState {
   instagram_url: string; linkedin_url: string; other_links: string; address: string; city: string; service_area: string
   industry_id: string; source_id: string; stage_key: string; interest_level: InterestLevel; service_interest: string[]
   requirement: string; estimated_value: string; notes: string; lost_reason: string; owner_id: string; call_priority: '' | '1' | '2' | '3'
+  headline: string; company: string
 }
 
 const blank: FormState = {
   business_name: '', contact_person: '', phone: '', alt_phone: '', email: '', website: '', instagram_url: '',
   linkedin_url: '', other_links: '', address: '', city: 'Chennai', service_area: '', industry_id: '', source_id: '',
   stage_key: 'new', interest_level: 'unknown', service_interest: [], requirement: '', estimated_value: '', notes: '',
-  lost_reason: '', owner_id: '', call_priority: '',
+  lost_reason: '', owner_id: '', call_priority: '', headline: '', company: '',
 }
 
 function fromLead(l: Lead): FormState {
@@ -39,6 +40,7 @@ function fromLead(l: Lead): FormState {
     estimated_value: l.estimated_value_paise != null ? String(l.estimated_value_paise / 100) : '',
     notes: l.notes ?? '', lost_reason: l.lost_reason ?? '', owner_id: l.owner_id ?? '',
     call_priority: l.call_priority ? (String(l.call_priority) as FormState['call_priority']) : '',
+    headline: l.headline ?? '', company: l.company ?? '',
   }
 }
 
@@ -128,6 +130,7 @@ export function LeadFormPage() {
       estimated_value_paise: rupeesToPaise(form.estimated_value), notes: nul(form.notes),
       lost_reason: form.stage_key === 'lost' ? nul(form.lost_reason) : null,
       call_priority: form.call_priority ? (Number(form.call_priority) as 1 | 2 | 3) : null,
+      ...(leadQ.data?.channel === 'linkedin' ? { headline: nul(form.headline), company: nul(form.company) } : {}),
       ...(isEdit ? {} : { owner_id: form.owner_id || null }),
     }
   }
@@ -175,6 +178,12 @@ export function LeadFormPage() {
             <Field label="Business / person name" required error={errors.business_name} className="sm:col-span-2">
               {(fid, d) => <Input id={fid} aria-describedby={d} invalid={!!errors.business_name} autoFocus={!isEdit} {...bind('business_name')} />}
             </Field>
+            {leadQ.data?.channel === 'linkedin' && (
+              <>
+                <Field label="Headline / what they do" className="sm:col-span-2">{(fid) => <Input id={fid} {...bind('headline')} />}</Field>
+                <Field label="Company / practice">{(fid) => <Input id={fid} {...bind('company')} />}</Field>
+              </>
+            )}
             <Field label="Contact person">{(fid) => <Input id={fid} autoComplete="off" {...bind('contact_person')} />}</Field>
             <Field label="Industry / category">
               {(fid) => (

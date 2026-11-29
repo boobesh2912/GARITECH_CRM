@@ -1,8 +1,9 @@
 import { useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { Archive, ArchiveRestore, CalendarPlus, ExternalLink, MessageCircle, Pencil, Phone, PhoneCall, UserCog } from 'lucide-react'
+import { Archive, ArchiveRestore, CalendarPlus, ExternalLink, MessageCircle, Pencil, Phone, PhoneCall, Send, UserCog } from 'lucide-react'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { LogCallDialog } from '@/features/calls/LogCallDialog'
+import { LogOutreachDialog } from './LogOutreachDialog'
 import { AddFollowUpDialog, FollowUpActionDialog } from '@/features/follow-ups/dialogs'
 import { isPast } from '@/lib/dates'
 import { errorMessage } from '@/lib/errors'
@@ -19,7 +20,7 @@ import type { FollowUp, Lead } from '@/types/db'
 import { useArchiveLead, useAssignLead, useLead, useLeadTimeline } from './api'
 import { CallPriorityBadge, InterestBadge, StageBadge } from './ui'
 
-type TabKey = 'calls' | 'followups' | 'history' | 'tasks'
+type TabKey = 'calls' | 'outreach' | 'followups' | 'history' | 'tasks'
 
 function ExtLink({ href, children }: { href: string | null; children: React.ReactNode }) {
   if (!href) return <>—</>
@@ -39,13 +40,16 @@ export function LeadDetailPage() {
   const { data: reasons } = useLookups('rejection_reason')
   const nameOf = useNameOf()
   const archive = useArchiveLead()
-  const [tab, setTab] = useState<TabKey>('calls')
+  const [tabChoice, setTab] = useState<TabKey | null>(null)
   const [logOpen, setLogOpen] = useState(false)
+  const [outreachOpen, setOutreachOpen] = useState(false)
   const [fuOpen, setFuOpen] = useState(false)
   const [assignOpen, setAssignOpen] = useState(false)
   const [fuAction, setFuAction] = useState<{ fu: FollowUp; action: 'complete' | 'reschedule' | 'cancel' } | null>(null)
 
   const lead = leadQ.data
+  const isLinkedIn = lead?.channel === 'linkedin'
+  const tab: TabKey = tabChoice ?? (isLinkedIn ? 'outreach' : 'calls')
   const canEdit = Boolean(lead && profile && (can('leads.edit_all') || (can('leads.edit') && (lead.owner_id === profile.id || lead.created_by === profile.id))))
   const canClaim = Boolean(lead && !lead.owner_id && can('leads.edit'))
   const canAssign = can('leads.assign') || canClaim
@@ -105,8 +109,18 @@ export function LeadDetailPage() {
       {/* Quick actions: large touch targets, first on mobile */}
       {!lead.archived_at && (
         <div className="mb-5 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
+          {can('calls.log') && isLinkedIn && (
+            <Button size="lg" variant="primary" className="col-span-2 sm:col-span-1" onClick={() => setOutreachOpen(true)}>
+              <Send className="size-5" /> Log LinkedIn activity
+            </Button>
+          )}
+          {isLinkedIn && lead.linkedin_url && (
+            <a href={ensureUrl(lead.linkedin_url) ?? '#'} target="_blank" rel="noopener noreferrer" className="inline-flex h-12 items-center justify-center gap-2 rounded-lg bg-[#0a66c2] px-5 font-medium text-white hover:bg-[#084e96]">
+              <ExternalLink className="size-5" /> Open LinkedIn
+            </a>
+          )}
           {can('calls.log') && (
-            <Button size="lg" variant="primary" className="col-span-2 sm:col-span-1" onClick={() => setLogOpen(true)}>
+            <Button size="lg" variant={isLinkedIn ? 'secondary' : 'primary'} className="col-span-2 sm:col-span-1" onClick={() => setLogOpen(true)}>
               <PhoneCall className="size-5" /> Log call
             </Button>
           )}
@@ -117,14 +131,14 @@ export function LeadDetailPage() {
       )}
 
       <div className="grid gap-5 lg:grid-cols-3">
-        <div className="order-2 space-y-5 lg:order-none lg:col-span-1">
+        <div className="order-2 min-w-0 space-y-5 lg:order-none lg:col-span-1">
           {pendingFollowUps.length > 0 && (
             <Card>
               <CardHeader title="Pending follow-ups" />
               <ul className="divide-y divide-slate-100">
                 {pendingFollowUps.map((f) => (
                   <li key={f.id} className="px-4 py-3 text-sm">
-                    <p className={isPast(f.due_at) ? 'font-medium text-red-700' : 'font-medium text-navy-950'}>{formatDateTime(f.due_at)} · {formatRelative(f.due_at)}</p>
+                    <p className={`break-words ${isPast(f.due_at) ? 'font-medium text-red-700' : 'font-medium text-navy-950'}`}>{formatDateTime(f.due_at)} · {formatRelative(f.due_at)}</p>
                     <p className="text-xs text-slate-500">{nameOf(f.owner_id)}{f.note ? ` — ${f.note}` : ''}</p>
                     {(f.owner_id === profile!.id || can('followups.manage_all')) && (
                       <div className="mt-2 flex gap-2">
@@ -141,6 +155,7 @@ export function LeadDetailPage() {
             <CardHeader title="Contact" />
             <div className="p-4">
               <DescriptionList items={[
+                ...(isLinkedIn ? [{ label: 'Headline', value: lead.headline ?? '—', full: true }, { label: 'Company', value: lead.company ?? '—' }] : []),
                 { label: 'Contact person', value: lead.contact_person ?? '—' },
                 { label: 'Phone', value: tel ? <a href={tel} className="text-navy-700 hover:underline">{lead.phone}</a> : '—' },
                 { label: 'Alternate phone', value: lead.alt_phone ?? '—' },
@@ -177,9 +192,10 @@ export function LeadDetailPage() {
           </Card>
         </div>
 
-        <Card className="order-1 lg:order-none lg:col-span-2">
+        <Card className="order-1 min-w-0 lg:order-none lg:col-span-2">
           <div className="border-b border-slate-100 px-3 pt-3">
             <Tabs value={tab} onChange={setTab} items={[
+              ...(isLinkedIn || timeline.data?.outreach.length ? [{ value: 'outreach' as const, label: 'LinkedIn', count: timeline.data?.outreach.length }] : []),
               { value: 'calls', label: 'Calls', count: timeline.data?.calls.length },
               { value: 'followups', label: 'Follow-ups', count: timeline.data?.followUps.length },
               { value: 'history', label: 'History' },
@@ -210,6 +226,22 @@ export function LeadDetailPage() {
                         </li>
                       )
                     })}
+                  </ol>
+                ))}
+              {tab === 'outreach' && (!timeline.data!.outreach.length
+                ? <EmptyState title="No LinkedIn activity yet" description="Log each request, message and reply so nothing gets lost." />
+                : (
+                  <ol className="divide-y divide-slate-100">
+                    {timeline.data!.outreach.map((o) => (
+                      <li key={o.id} className="px-4 py-3">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <Badge tone={o.kind === 'reply_received' ? 'green' : 'navy'}>{humanize(o.kind)}</Badge>
+                          <span className="text-sm text-slate-600">{formatDateTime(o.occurred_at)} · {nameOf(o.actor_id)}</span>
+                        </div>
+                        {o.notes && <p className="mt-1 text-sm whitespace-pre-wrap text-navy-950">{o.notes}</p>}
+                        {o.stage_after && o.stage_after !== o.stage_before && <p className="mt-1 text-xs text-slate-500">Stage {labelOf(stages, o.stage_before)} → {labelOf(stages, o.stage_after)}</p>}
+                      </li>
+                    ))}
                   </ol>
                 ))}
               {tab === 'followups' && (!timeline.data!.followUps.length
@@ -254,6 +286,7 @@ export function LeadDetailPage() {
       </div>
 
       <LogCallDialog open={logOpen} onClose={() => setLogOpen(false)} lead={lead} canChangeStage={canEdit} />
+      {isLinkedIn && <LogOutreachDialog open={outreachOpen} onClose={() => setOutreachOpen(false)} lead={lead} canChangeStage={canEdit} />}
       <AddFollowUpDialog open={fuOpen} onClose={() => setFuOpen(false)} leadId={lead.id} leadName={lead.business_name} defaultOwnerId={lead.owner_id} />
       <FollowUpActionDialog followUp={fuAction?.fu ?? null} action={fuAction?.action ?? null} onClose={() => setFuAction(null)} />
       {assignOpen && <AssignLeadDialog lead={lead} onClose={() => setAssignOpen(false)} claimOnly={!can('leads.assign')} />}

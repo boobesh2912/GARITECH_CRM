@@ -1,37 +1,19 @@
 import { useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { CheckCircle2, FileUp } from 'lucide-react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { parseCsv } from '@/lib/csv'
 import { errorMessage } from '@/lib/errors'
 import { normalizePhone } from '@/lib/normalize'
-import { useDirectory, useLookups } from '@/lib/queries'
+import { useDirectory, useLookups, useStages } from '@/lib/queries'
 import { supabase } from '@/lib/supabase'
 import { Button, ButtonLink } from '@/components/ui/Button'
 import { Badge, Card, CardHeader, PageHeader } from '@/components/ui/display'
 import { Checkbox, Field, FormError, Select } from '@/components/ui/form'
 import type { LookupValue } from '@/types/db'
 import { MATCH_LABELS } from './labels'
-
-const FIELDS = [
-  { key: 'business_name', label: 'Business / person name', required: true, guess: ['business', 'name', 'clinic', 'company', 'business name'] },
-  { key: 'contact_person', label: 'Contact person', guess: ['contact', 'contact person', 'doctor', 'owner'] },
-  { key: 'phone', label: 'Phone', guess: ['phone', 'mobile', 'number', 'contact number', 'phone number'] },
-  { key: 'alt_phone', label: 'Alternate phone', guess: ['alt phone', 'alternate', 'phone 2', 'landline'] },
-  { key: 'email', label: 'Email', guess: ['email', 'mail', 'e-mail'] },
-  { key: 'website', label: 'Website', guess: ['website', 'site', 'url', 'web'] },
-  { key: 'instagram_url', label: 'Instagram', guess: ['instagram', 'insta'] },
-  { key: 'linkedin_url', label: 'LinkedIn', guess: ['linkedin'] },
-  { key: 'address', label: 'Address', guess: ['address', 'location'] },
-  { key: 'city', label: 'City', guess: ['city', 'town'] },
-  { key: 'service_area', label: 'Service area', guess: ['area', 'locality', 'service area'] },
-  { key: 'industry', label: 'Industry (matched to list)', guess: ['industry', 'category', 'type', 'speciality', 'specialty'] },
-  { key: 'source', label: 'Source (matched to list)', guess: ['source', 'lead source', 'channel'] },
-  { key: 'requirement', label: 'Requirement', guess: ['requirement', 'need', 'problem'] },
-  { key: 'notes', label: 'Notes', guess: ['notes', 'note', 'remarks', 'comments', 'status'] },
-] as const
-type FieldKey = (typeof FIELDS)[number]['key']
+import { FIELDS, guessMapping, matchStage, parseCount, parsePriority, parseRating, placeIdFromMaps, type FieldKey } from './importMapping'
 
 interface Row {
   index: number
@@ -42,19 +24,6 @@ interface Row {
   include: boolean
 }
 
-function guessMapping(headers: string[]): Record<FieldKey, number | -1> {
-  const lower = headers.map((h) => h.trim().toLowerCase())
-  const used = new Set<number>()
-  const out = {} as Record<FieldKey, number | -1>
-  for (const f of FIELDS) {
-    let idx = lower.findIndex((h, i) => !used.has(i) && (f.guess as readonly string[]).includes(h))
-    if (idx === -1) idx = lower.findIndex((h, i) => !used.has(i) && f.guess.some((g) => h.includes(g)))
-    if (idx !== -1) used.add(idx)
-    out[f.key] = idx
-  }
-  return out
-}
-
 function matchLookup(list: LookupValue[] | undefined, value: string | undefined) {
   if (!value || !list) return null
   const v = value.trim().toLowerCase()
@@ -63,7 +32,10 @@ function matchLookup(list: LookupValue[] | undefined, value: string | undefined)
 
 export function ImportLeadsPage() {
   const { profile, can } = useAuth()
+  const [params] = useSearchParams()
+  const channel: 'call' | 'linkedin' = params.get('channel') === 'linkedin' ? 'linkedin' : 'call'
   const qc = useQueryClient()
+  const { data: stages } = useStages()
   const { data: industries } = useLookups('industry')
   const { data: sources } = useLookups('lead_source')
   const { data: directory } = useDirectory()
@@ -72,6 +44,9 @@ export function ImportLeadsPage() {
   const [mapping, setMapping] = useState<Record<FieldKey, number | -1> | null>(null)
   const [rows, setRows] = useState<Row[] | null>(null)
   const [defaultSource, setDefaultSource] = useState('')
+  const [stageChoice, setStageChoice] = useState('')
+  const defaultStage = stageChoice || (channel === 'linkedin' ? 'li_found' : 'ready_to_call')
+  const linkedInSource = sources?.find((x) => x.label === 'LinkedIn Sales Navigator')?.id ?? ''
   const [owner, setOwner] = useState<string>(profile!.id)
   const [sampleOnly, setSampleOnly] = useState(true)
   const [busy, setBusy] = useState(false)
@@ -116,7 +91,7 @@ export function ImportLeadsPage() {
       for (let start = 0; start < built.length; start += 500) {
         const chunk = built.slice(start, start + 500)
         const { data, error } = await supabase.rpc('check_import_duplicates', {
-          p_rows: chunk.map((r) => ({ business_name: r.values.business_name, city: r.values.city, phone: r.values.phone, email: r.values.email, website: r.values.website })),
+          p_rows: chunk.map((r) => ({ business_name: r.values.business_name, city: r.values.city, phone: r.values.phone, email: r.values.email, website: r.values.website, linkedin: r.values.linkedin_url })),
         })
         if (error) throw error
         for (const m of data as Array<{ row_index: number; matches: Row['dbMatches'] }>) {
@@ -145,16 +120,24 @@ export function ImportLeadsPage() {
       let imported = 0
       for (let start = 0; start < selected.length; start += 200) {
         const chunk = selected.slice(start, start + 200)
-        const payload = chunk.map((r) => ({
-          business_name: r.values.business_name!, contact_person: r.values.contact_person || null, phone: r.values.phone || null,
-          alt_phone: r.values.alt_phone || null, email: r.values.email?.toLowerCase() || null, website: r.values.website || null,
-          instagram_url: r.values.instagram_url || null, linkedin_url: r.values.linkedin_url || null, address: r.values.address || null,
-          city: r.values.city || null, service_area: r.values.service_area || null,
-          industry_id: matchLookup(industries, r.values.industry),
-          source_id: matchLookup(sources, r.values.source) ?? (defaultSource || null),
-          requirement: r.values.requirement || null, notes: r.values.notes || null,
-          owner_id: owner || null, created_by: profile!.id, import_batch_id: batch.id,
-        }))
+        const payload = chunk.map((r) => {
+          const v = r.values
+          return {
+            business_name: (v.business_name || v.company)!, contact_person: v.contact_person || (channel === 'linkedin' ? v.business_name : null) || null, phone: v.phone || null,
+            alt_phone: v.alt_phone || null, email: v.email?.toLowerCase() || null, website: v.website || null,
+            instagram_url: v.instagram_url || null, linkedin_url: v.linkedin_url || null, address: v.address || null,
+            city: v.city || null, service_area: v.service_area || null,
+            industry_id: matchLookup(industries, v.industry),
+            source_id: matchLookup(sources, v.source) ?? (defaultSource || (channel === 'linkedin' ? linkedInSource : '') || null),
+            requirement: v.requirement || null, notes: v.notes || null,
+            owner_id: owner || null, created_by: profile!.id, import_batch_id: batch.id,
+            channel, stage_key: matchStage(v.stage, (stages ?? []).filter((x) => x.channels.includes(channel))) ?? defaultStage,
+            headline: v.headline || null, company: v.company || null,
+            call_priority: parsePriority(v.priority), call_order: (() => { const n = parseCount(v.call_order, 99); return n && n > 0 ? n : null })(),
+            rating: parseRating(v.rating), review_count: parseCount(v.review_count),
+            maps_url: v.maps_url || null, place_id: placeIdFromMaps(v.maps_url), external_id: v.external_id || null,
+          }
+        })
         const { data: inserted, error } = await supabase.from('leads').insert(payload).select('id')
         if (error) throw error
         imported += inserted.length
@@ -189,7 +172,7 @@ export function ImportLeadsPage() {
 
   return (
     <div className="mx-auto max-w-5xl space-y-5">
-      <PageHeader title="Import leads" back={{ to: '/leads', label: 'Leads' }}
+      <PageHeader title={channel === 'linkedin' ? 'Import LinkedIn prospects' : 'Import leads'} back={{ to: channel === 'linkedin' ? '/linkedin' : '/leads', label: channel === 'linkedin' ? 'LinkedIn outreach' : 'Leads' }}
         subtitle="Upload a CSV exported from Google Sheets (File → Download → CSV). Map the columns, review duplicates, then import." />
       <FormError message={error} />
 
@@ -236,6 +219,13 @@ export function ImportLeadsPage() {
                     <Select id={id} value={defaultSource} onChange={(e) => setDefaultSource(e.target.value)}>
                       <option value="">None</option>
                       {sources?.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
+                    </Select>
+                  )}
+                </Field>
+                <Field label="Stage after import" hint={channel === 'linkedin' ? 'Where they start on the LinkedIn board.' : 'Ready to Call = they appear in the call queue.'}>
+                  {(id, d) => (
+                    <Select id={id} aria-describedby={d} value={defaultStage} onChange={(e) => setStageChoice(e.target.value)}>
+                      {(stages ?? []).filter((x) => x.channels.includes(channel)).map((x) => <option key={x.key} value={x.key}>{x.label}</option>)}
                     </Select>
                   )}
                 </Field>

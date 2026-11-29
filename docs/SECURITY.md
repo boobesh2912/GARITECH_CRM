@@ -61,3 +61,4 @@ Size and MIME limits are set per bucket and re-checked in the UI.
 - **Team board:** posts are visible to everyone or only the chosen audience (RLS); links must be http(s). Only author/founder can remove.
 - **Check-in:** each person sees only their own sessions; `attendance.view_team` (founder, manager) sees everyone; only `employees.manage` can close another person’s session (audited). No activity or screen tracking.
 - **Departments / invitation dates:** `add_department` needs `invitations.manage` or `settings.manage`; engagement dates change only through `extend_engagement` (`employees.private`, audited).
+- **LinkedIn outreach:** `outreach_activities` is append-only and written only by `log_outreach` (needs `calls.log` + `leads.view`; stage changes only by the lead owner / `leads.edit_all`). No LinkedIn credentials or tokens are stored; nothing is scraped.

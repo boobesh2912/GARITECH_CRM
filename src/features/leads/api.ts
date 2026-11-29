@@ -1,7 +1,7 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '@/lib/supabase'
 import { unwrap } from '@/lib/queries'
-import type { CallActivity, DuplicateMatch, FollowUp, Lead, LeadAssignment, LeadStageChange, Task } from '@/types/db'
+import type { CallActivity, DuplicateMatch, FollowUp, Lead, LeadAssignment, LeadStageChange, LinkedInMetrics, OutreachActivity, OutreachKind, Task } from '@/types/db'
 
 export const LEADS_PAGE_SIZE = 25
 
@@ -13,18 +13,19 @@ export interface LeadFilters {
   industry: string
   followUp: '' | 'overdue' | 'today' | 'none'
   priority: '' | '1' | '2' | '3'
+  channel: '' | 'call' | 'linkedin'
   sort: 'new' | 'priority'
   archived: boolean
 }
 
-export const emptyLeadFilters: LeadFilters = { search: '', stage: '', owner: '', source: '', industry: '', followUp: '', priority: '', sort: 'new', archived: false }
+export const emptyLeadFilters: LeadFilters = { search: '', stage: '', owner: '', source: '', industry: '', followUp: '', priority: '', channel: '', sort: 'new', archived: false }
 
 export type LeadListRow = Pick<Lead,
   'id' | 'business_name' | 'contact_person' | 'phone' | 'city' | 'stage_key' | 'interest_level' | 'owner_id' |
   'source_id' | 'industry_id' | 'last_contacted_at' | 'next_follow_up_at' | 'do_not_contact' | 'archived_at' | 'created_at' |
-  'call_priority' | 'call_order' | 'rating' | 'review_count' | 'service_area'>
+  'call_priority' | 'call_order' | 'rating' | 'review_count' | 'service_area' | 'channel' | 'headline' | 'company'>
 
-const LIST_COLUMNS = 'id, business_name, contact_person, phone, city, stage_key, interest_level, owner_id, source_id, industry_id, last_contacted_at, next_follow_up_at, do_not_contact, archived_at, created_at, call_priority, call_order, rating, review_count, service_area'
+const LIST_COLUMNS = 'id, business_name, contact_person, phone, city, stage_key, interest_level, owner_id, source_id, industry_id, last_contacted_at, next_follow_up_at, do_not_contact, archived_at, created_at, call_priority, call_order, rating, review_count, service_area, channel, headline, company'
 
 /** Escape user input for PostgREST `or=(…ilike…)` filters. */
 function ilikeTerm(s: string) {
@@ -44,6 +45,7 @@ export function buildLeadQuery(f: LeadFilters, userId: string, dayBounds: { star
   if (f.followUp === 'today') q = q.gte('next_follow_up_at', dayBounds.start).lt('next_follow_up_at', dayBounds.end)
   if (f.followUp === 'none') q = q.is('next_follow_up_at', null)
   if (f.priority) q = q.eq('call_priority', Number(f.priority))
+  if (f.channel) q = q.eq('channel', f.channel)
   const term = ilikeTerm(f.search)
   if (term) {
     const digits = term.replace(/\D/g, '')
@@ -116,12 +118,13 @@ export function useLeadTimeline(id: string | undefined) {
     queryKey: ['lead', id, 'timeline'],
     enabled: Boolean(id),
     queryFn: async () => {
-      const [calls, followUps, assignments, stages, tasks] = await Promise.all([
+      const [calls, followUps, assignments, stages, tasks, outreach] = await Promise.all([
         supabase.from('call_activities').select('*').eq('lead_id', id!).order('called_at', { ascending: false }).limit(200),
         supabase.from('follow_ups').select('*').eq('lead_id', id!).order('due_at', { ascending: false }).limit(200),
         supabase.from('lead_assignments').select('*').eq('lead_id', id!).order('created_at', { ascending: false }),
         supabase.from('lead_stage_history').select('*').eq('lead_id', id!).order('created_at', { ascending: false }),
         supabase.from('tasks').select('id, title, status, due_at, assignee_id').eq('related_lead_id', id!).order('created_at', { ascending: false }),
+        supabase.from('outreach_activities').select('*').eq('lead_id', id!).order('occurred_at', { ascending: false }).limit(200),
       ])
       return {
         calls: unwrap(calls) as CallActivity[],
@@ -129,12 +132,14 @@ export function useLeadTimeline(id: string | undefined) {
         assignments: unwrap(assignments) as LeadAssignment[],
         stages: unwrap(stages) as LeadStageChange[],
         tasks: unwrap(tasks) as Array<Pick<Task, 'id' | 'title' | 'status' | 'due_at' | 'assignee_id'>>,
+        outreach: unwrap(outreach) as OutreachActivity[],
       }
     },
   })
 }
 
 export interface DuplicateInput {
+  linkedin?: string | null
   business_name?: string | null
   city?: string | null
   phone?: string | null
@@ -150,6 +155,7 @@ export async function findDuplicates(input: DuplicateInput, excludeId?: string) 
     p_email: input.email || null,
     p_website: input.website || null,
     p_exclude_id: excludeId ?? null,
+    p_linkedin: input.linkedin || null,
   })
   return unwrap(res) as DuplicateMatch[]
 }
@@ -211,6 +217,31 @@ export function useArchiveLead() {
     onSuccess: (_d, a) => {
       void qc.invalidateQueries({ queryKey: ['lead', a.id] })
       void qc.invalidateQueries({ queryKey: ['leads'] })
+    },
+  })
+}
+
+export function useLinkedInMetrics(from: Date, to: Date, userId: string | null) {
+  return useQuery({
+    queryKey: ['linkedin', 'metrics', from.toISOString(), to.toISOString(), userId],
+    placeholderData: keepPreviousData,
+    queryFn: async () => unwrap(await supabase.rpc('linkedin_metrics', { p_from: from.toISOString(), p_to: to.toISOString(), p_user: userId })) as LinkedInMetrics,
+  })
+}
+
+export function useLogOutreach() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async (a: { leadId: string; kind: OutreachKind; notes?: string; newStage?: string | null; followUpAt?: string | null; occurredAt?: string | null; clientRef: string }) =>
+      unwrap(await supabase.rpc('log_outreach', {
+        p_lead_id: a.leadId, p_kind: a.kind, p_occurred_at: a.occurredAt ?? null, p_notes: a.notes || null,
+        p_new_stage: a.newStage || null, p_follow_up_at: a.followUpAt || null, p_client_ref: a.clientRef,
+      })) as string,
+    onSuccess: (_d, a) => {
+      void qc.invalidateQueries({ queryKey: ['lead', a.leadId] })
+      void qc.invalidateQueries({ queryKey: ['leads'] })
+      void qc.invalidateQueries({ queryKey: ['follow_ups'] })
+      void qc.invalidateQueries({ queryKey: ['linkedin'] })
     },
   })
 }

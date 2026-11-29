@@ -20,6 +20,7 @@ const LeadsPage = lazy(() => import('@/features/leads/LeadsPage').then((m) => ({
 const LeadDetailPage = lazy(() => import('@/features/leads/LeadDetailPage').then((m) => ({ default: m.LeadDetailPage })))
 const LeadFormPage = lazy(() => import('@/features/leads/LeadFormPage').then((m) => ({ default: m.LeadFormPage })))
 const ImportLeadsPage = lazy(() => import('@/features/leads/ImportLeadsPage').then((m) => ({ default: m.ImportLeadsPage })))
+const LinkedInProspectPage = lazy(() => import('@/features/leads/LinkedInProspectPage').then((m) => ({ default: m.LinkedInProspectPage })))
 const CallsPage = lazy(() => import('@/features/calls/CallsPage').then((m) => ({ default: m.CallsPage })))
 const FollowUpsPage = lazy(() => import('@/features/follow-ups/FollowUpsPage').then((m) => ({ default: m.FollowUpsPage })))
 const TasksPage = lazy(() => import('@/features/tasks/TasksPage').then((m) => ({ default: m.TasksPage })))
@@ -66,6 +67,8 @@ export function App() {
                     <Route path="leads/import" element={<S><RequirePermission permission="leads.import"><ImportLeadsPage /></RequirePermission></S>} />
                     <Route path="leads/:id" element={<S><RequirePermission permission="leads.view"><LeadDetailPage /></RequirePermission></S>} />
                     <Route path="leads/:id/edit" element={<S><RequirePermission permission={['leads.edit', 'leads.edit_all']}><LeadFormPage /></RequirePermission></S>} />
+                    <Route path="linkedin" element={<S><RequirePermission permission="leads.view"><LeadsPage channel="linkedin" /></RequirePermission></S>} />
+                    <Route path="linkedin/new" element={<S><RequirePermission permission="leads.create"><LinkedInProspectPage /></RequirePermission></S>} />
                     <Route path="calls" element={<S><RequirePermission permission="leads.view"><CallsPage /></RequirePermission></S>} />
                     <Route path="follow-ups" element={<S><RequirePermission permission="leads.view"><FollowUpsPage /></RequirePermission></S>} />
                     <Route path="tasks" element={<S><TasksPage /></S>} />
