@@ -1,6 +1,6 @@
 # Development progress
 
-_Last updated: 2026-11-26 (session 1)._
+_Last updated: 2026-11-29 (session 2)._
 
 ## Status by release
 ### Release 1 — Sales & team foundation (MVP): **built, not yet deployed**
@@ -22,6 +22,21 @@ _Last updated: 2026-11-26 (session 1)._
 | In-app notifications, audit log, settings lists | Done |
 | PWA manifest + static-asset service worker | Done (placeholder icon) |
 
+### Session 2 additions (owner requests, 29 Nov)
+| Area | State |
+| --- | --- |
+| Invite: department picker + “add new”, job title follows role, start/end/type, plain-language “code works for” | Done (migration 0006) |
+| Extend internship (+1/+3 months/ongoing), audited; Departments list in Settings | Done |
+| Plain-language “What you can do here” in My profile (permission descriptions rewritten) | Done |
+| Lead fields: priority (hot/warm/normal), call order, Google rating/reviews, Maps link, sheet ID | Done |
+| Kanban board for leads (drag between stages; “Move to…” on touch) + List/Board toggle + hottest-first sort | Done |
+| Tasks: Board view (drag; moves needing words open a form), summary strip, priority-first order, founder workload table | Done |
+| Money board (invested / returns / expenses / balance) visible to everyone by default; founder adds/archives; opening entries seeded | Done (migration 0007) |
+| Team board: meeting links / shared links / updates, to everyone or chosen people, with notifications | Done |
+| Check-in / check-out (persists in DB across tabs/devices), founder “who’s in” + hours + close forgotten sessions | Done (migration 0008) |
+| Daily motivational quote on login and dashboard; casual copy; matte look | Done |
+| Lead import tooling: `scripts/xlsx-leads-to-sql.py` (211 leads, 5 already-called skipped) | Done — data files live in git-ignored `data/` |
+
 ### Not started (no UI or stubs exist — intentionally)
 Release 2: meetings + Google Calendar, lead→client conversion, clients, projects, content workflow, deliverables.
 Release 3: proposals, PDF, invoices, payments, expenses, stipend payments, finance dashboard.
@@ -30,8 +45,8 @@ Release 4: Gemini assistant, automated summaries.
 ## Verification (session 1)
 - `npm run typecheck`, `npm run lint`: clean. `npm run build`: OK (main chunk ~162 kB gzip).
 - Unit tests: 15 passed (dates/IST, phone normalisation, CSV parse/escape, money).
-- DB tests: 48 passed against local Postgres 16 + Supabase shim, as founder/manager/sales A/sales B/content/pending.
-- UI smoke: 16 screens × (Pixel 7, 1366px) rendered with no runtime errors and no horizontal overflow — using
+- DB tests: 58 passed against local Postgres 16 + Supabase shim, as founder/manager/sales A/sales B/content/pending.
+- UI smoke: 20 screens × (Pixel 7, 1366px) rendered with no runtime errors and no horizontal overflow — using
   **mocked** Supabase responses. The app has **not** yet been run against a real Supabase project.
 
 ## Blockers / needs from owner
@@ -42,6 +57,7 @@ Release 4: Gemini assistant, automated summaries.
 5. Later: Google Cloud OAuth client (Calendar), Gemini API key, invoice details.
 
 ## Next implementation task
+0. Owner: run `supabase/update_after_0005.sql`, import leads (see DEPLOY_STEP_BY_STEP.md “UPDATE”).
 1. Deploy: create Supabase project, apply migrations, bootstrap founder, deploy to Vercel; then run the manual
    acceptance pass with three real accounts (founder, sales intern, content intern) on phone + desktop (PRD §11).
 2. Then Release 2, starting with `meetings` (manual records first: table + RLS + tests, link from call outcome
@@ -53,3 +69,7 @@ Release 4: Gemini assistant, automated summaries.
 - Recurring schedules can be listed but not edited/paused from the UI yet (DB supports `is_active`).
 - No email notifications (in-app only), by design for ₹0.
 - `src/types/db.ts` is hand-written; switch to `supabase gen types` once the project exists.
+- LinkedIn tab of the sheet (374 warm contacts, no phone numbers) is NOT imported; it is a separate outreach channel. Could become a `linkedin` lead source import.
+- Money board is visible to all roles by the owner’s choice; remove `finance.view` from a role in Settings → Roles to hide it.
+- Check-in is self-reported by design (PRD said no invasive tracking). It is not used in performance scoring.
+- Board drag-and-drop uses native HTML5 DnD (no dependency); keyboard-only users use the lead/task page.

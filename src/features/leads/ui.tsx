@@ -25,3 +25,12 @@ export function InterestBadge({ level }: { level: InterestLevel }) {
   const i = INTEREST[level]
   return <Badge tone={i.tone}>{i.label}</Badge>
 }
+
+const PRIORITY: Record<number, { label: string; tone: Tone }> = {
+  1: { label: '🔥 Hot', tone: 'red' }, 2: { label: 'Warm', tone: 'amber' }, 3: { label: 'Normal', tone: 'neutral' },
+}
+export function CallPriorityBadge({ priority }: { priority: 1 | 2 | 3 | null }) {
+  if (!priority) return null
+  const p = PRIORITY[priority]!
+  return <Badge tone={p.tone}>{p.label}</Badge>
+}

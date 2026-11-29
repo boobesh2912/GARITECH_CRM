@@ -44,7 +44,7 @@ const lead = (i, extra = {}) => ({
   contact_person: 'Sample Contact', phone: '+91 90000 0000' + i, alt_phone: null, email: `sample${i}@example.test`, website: 'example.test',
   instagram_url: null, linkedin_url: null, other_links: null, address: null, city: 'Chennai', service_area: 'Mylapore', industry_id: 'l2', source_id: 'l1',
   stage_key: ['interested', 'attempted_contact', 'new'][i - 1], interest_level: 'medium', service_interest: ['Website development'], requirement: 'Wants more enquiries',
-  estimated_value_paise: 2500000, notes: null, lost_reason: null, do_not_contact: false, last_contacted_at: iso(-60), next_follow_up_at: i === 2 ? iso(-120) : iso(600),
+  estimated_value_paise: 2500000, call_priority: i === 3 ? 3 : i, call_order: i, rating: 4.6, review_count: 12, maps_url: 'https://maps.example.test', place_id: 'x', external_id: `DV-00${i}`, notes: null, lost_reason: null, do_not_contact: false, last_contacted_at: iso(-60), next_follow_up_at: i === 2 ? iso(-120) : iso(600),
   owner_id: INTERN, created_by: INTERN, archived_at: null, created_at: iso(-3000), updated_at: iso(-60), ...extra,
 })
 const leads = [lead(1), lead(2), lead(3, { owner_id: null })]
@@ -69,16 +69,24 @@ const metrics = {
   tasks: { awaiting_approval: 1, pending: 6, in_progress: 2, submitted: 1, revision_required: 1, blocked: 0, overdue: 1, done_in_period: 3 },
   by_employee: [{ id: INTERN, full_name: 'Test Intern', attempts: 42, connected: 18, unique_leads: 31, interested_leads: 6, meetings_booked: 2, leads_added: 14 }],
 }
-const allPerms = ['dashboard.view_team', 'reports.view', 'leads.view', 'leads.create', 'leads.edit', 'leads.edit_all', 'leads.assign', 'leads.archive', 'leads.import', 'leads.export', 'calls.log', 'followups.manage_all', 'tasks.create', 'tasks.assign', 'tasks.approve_assignments', 'tasks.review', 'tasks.review_own', 'tasks.view_all', 'tasks.manage', 'employees.view', 'employees.manage', 'employees.private', 'invitations.manage', 'settings.manage', 'audit.view']
+const allPerms = ['dashboard.view_team', 'reports.view', 'finance.view', 'finance.manage', 'announcements.post', 'attendance.view_team', 'leads.view', 'leads.create', 'leads.edit', 'leads.edit_all', 'leads.assign', 'leads.archive', 'leads.import', 'leads.export', 'calls.log', 'followups.manage_all', 'tasks.create', 'tasks.assign', 'tasks.approve_assignments', 'tasks.review', 'tasks.review_own', 'tasks.view_all', 'tasks.manage', 'employees.view', 'employees.manage', 'employees.private', 'invitations.manage', 'settings.manage', 'audit.view']
 
 const TABLES = {
   profiles, roles, pipeline_stages: stages, call_outcomes: outcomes, lookup_values: lookups, leads, call_activities: calls, follow_ups: followUps,
   tasks, lead_assignments: [], lead_stage_history: [], task_reviews: [], task_comments: [], task_status_history: [], task_attachments: [],
   task_assignment_requests: [], task_recurrences: [], notifications: [], invitations: [], employee_details: [], stipend_history: [], employee_documents: [],
+  announcements: [{ id: 'an1', kind: 'meeting', title: 'Daily standup 11 AM', body: 'Be on time', url: 'https://meet.example.test/abc', starts_at: iso(60), audience: null, pinned: true, created_by: FOUNDER, created_at: iso(-20) }],
+  attendance_sessions: [{ id: 's1', profile_id: INTERN, checked_in_at: iso(-95), checked_out_at: null, work_note: null, closed_by: null }],
+  finance_entries: [
+    { id: 'm1', kind: 'investment', amount_paise: 1000000, entry_date: '2026-11-29', period_start: '2026-09-01', category: null, note: 'Opening: last 3 months', created_by: FOUNDER, archived_at: null },
+    { id: 'm2', kind: 'return', amount_paise: 300000, entry_date: '2026-11-29', period_start: '2026-09-01', category: null, note: 'Opening: last 3 months', created_by: FOUNDER, archived_at: null },
+    { id: 'm3', kind: 'expense', amount_paise: 1500000, entry_date: '2026-11-29', period_start: '2026-09-01', category: 'Software & tools', note: 'Opening: last 3 months', created_by: FOUNDER, archived_at: null }],
   audit_logs: [], permissions: allPerms.map((k) => ({ key: k, category: k.split('.')[0], description: k })), role_permissions: [],
 }
 const RPC = {
   my_permissions: allPerms, dashboard_metrics: metrics, generate_recurring_tasks: 0, find_lead_duplicates: [], employee_performance: [],
+  finance_overview: { invested_paise: 1000000, returns_paise: 300000, expenses_paise: 1500000, balance_paise: -200000, return_on_investment_pct: 30.0, entries: 3, by_category: [{ category: 'Software & tools', amount_paise: 1500000 }], by_month: [{ month: '2026-11', invested_paise: 1000000, returns_paise: 300000, expenses_paise: 1500000 }] },
+  attendance_summary: [{ profile_id: INTERN, full_name: 'Test Intern', seconds_worked: 19800, days_present: 3, sessions: 4, checked_in_now: true, since: iso(-95), looks_forgotten: false }],
   check_invitation: [{ valid: true, reason: null, role_name: 'Sales intern', email: null }],
 }
 
@@ -122,6 +130,10 @@ const SCREENS = [
   ['calls', '/calls', true],
   ['follow-ups', '/follow-ups', true],
   ['tasks', '/tasks', true],
+  ['tasks-board', '/tasks?layout=board', true],
+  ['leads-board', '/leads?view=board', true],
+  ['money', '/money', true],
+  ['attendance', '/attendance', true],
   ['task-detail', '/tasks/t1', true],
   ['people', '/people', true],
   ['person', `/people/${INTERN}`, true],

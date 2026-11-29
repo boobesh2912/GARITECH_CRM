@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import { Download, Filter, Phone, Plus, Search, Upload } from 'lucide-react'
+import { Download, Filter, KanbanSquare, List, Phone, Plus, Search, Star, Upload } from 'lucide-react'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { downloadCsv, toCsv } from '@/lib/csv'
 import { computeRange, isPast } from '@/lib/dates'
@@ -11,13 +11,15 @@ import { labelOf, useDirectory, useLookups, useNameOf, useStages } from '@/lib/q
 import { supabase } from '@/lib/supabase'
 import { Button, ButtonLink } from '@/components/ui/Button'
 import { Badge, Card, EmptyState, ErrorState, PageHeader, Pagination } from '@/components/ui/display'
+import { Kanban, type KanbanColumn } from '@/components/ui/Kanban'
 import { Input, Select } from '@/components/ui/form'
 import { PageLoader } from '@/components/ui/Spinner'
 import { useToast } from '@/components/ui/Toast'
-import { buildLeadQuery, emptyLeadFilters, LEADS_PAGE_SIZE, useLeads, type LeadFilters, type LeadListRow } from './api'
-import { StageBadge } from './ui'
+import { BOARD_LIMIT, buildLeadQuery, emptyLeadFilters, LEADS_PAGE_SIZE, useLeadBoard, useLeads, useMoveLeadStage, type LeadFilters, type LeadListRow } from './api'
+import { CallPriorityBadge, StageBadge } from './ui'
 
-function useFilters(): [LeadFilters, (f: Partial<LeadFilters>) => void, number, (p: number) => void] {
+type View = 'list' | 'board'
+function useFilters(): [LeadFilters, (f: Partial<LeadFilters>) => void, number, (p: number) => void, View, (v: View) => void] {
   const [params, setParams] = useSearchParams()
   const filters: LeadFilters = {
     search: params.get('q') ?? '',
@@ -26,6 +28,8 @@ function useFilters(): [LeadFilters, (f: Partial<LeadFilters>) => void, number, 
     source: params.get('source') ?? '',
     industry: params.get('industry') ?? '',
     followUp: (params.get('followUp') as LeadFilters['followUp']) ?? '',
+    priority: (params.get('priority') as LeadFilters['priority']) ?? '',
+    sort: params.get('sort') === 'priority' ? 'priority' : 'new',
     archived: params.get('archived') === '1',
   }
   const page = Number(params.get('page') ?? 0) || 0
@@ -38,6 +42,9 @@ function useFilters(): [LeadFilters, (f: Partial<LeadFilters>) => void, number, 
     if (next.source) p.set('source', next.source)
     if (next.industry) p.set('industry', next.industry)
     if (next.followUp) p.set('followUp', next.followUp)
+    if (next.priority) p.set('priority', next.priority)
+    if (next.sort === 'priority') p.set('sort', 'priority')
+    if (params.get('view') === 'board') p.set('view', 'board')
     if (next.archived) p.set('archived', '1')
     setParams(p, { replace: true })
   }
@@ -46,7 +53,14 @@ function useFilters(): [LeadFilters, (f: Partial<LeadFilters>) => void, number, 
     if (n) p.set('page', String(n)); else p.delete('page')
     setParams(p, { replace: true })
   }
-  return [filters, update, page, setPage]
+  const view: View = params.get('view') === 'board' ? 'board' : 'list'
+  const setView = (v: View) => {
+    const p = new URLSearchParams(params)
+    if (v === 'board') p.set('view', 'board'); else p.delete('view')
+    p.delete('page')
+    setParams(p, { replace: true })
+  }
+  return [filters, update, page, setPage, view, setView]
 }
 
 function FollowUpCell({ at }: { at: string | null }) {
@@ -59,19 +73,22 @@ export function LeadsPage() {
   const { profile, can } = useAuth()
   const toast = useToast()
   const navigate = useNavigate()
-  const [filters, setFilters, page, setPage] = useFilters()
+  const [filters, setFilters, page, setPage, view, setView] = useFilters()
   const [searchDraft, setSearchDraft] = useState(filters.search)
-  const [showFilters, setShowFilters] = useState(Boolean(filters.stage || filters.owner || filters.source || filters.industry || filters.followUp || filters.archived))
+  const [showFilters, setShowFilters] = useState(Boolean(filters.stage || filters.owner || filters.source || filters.industry || filters.followUp || filters.priority || filters.archived))
   const [exporting, setExporting] = useState(false)
   const today = useMemo(() => computeRange('today'), [])
   const dayBounds = { start: today.from.toISOString(), end: today.to.toISOString() }
-  const { data, isLoading, error, refetch, isFetching } = useLeads(filters, page, profile!.id, dayBounds)
+  const listQ = useLeads(filters, page, profile!.id, dayBounds)
+  const boardQ = useLeadBoard(filters, profile!.id, dayBounds, view === 'board')
+  const { data, isLoading, error, refetch, isFetching } = view === 'board' ? boardQ : listQ
+  const moveStage = useMoveLeadStage()
   const { data: stages } = useStages()
   const { data: sources } = useLookups('lead_source')
   const { data: industries } = useLookups('industry')
   const { data: directory } = useDirectory()
   const nameOf = useNameOf()
-  const activeFilterCount = [filters.stage, filters.owner, filters.source, filters.industry, filters.followUp, filters.archived ? '1' : ''].filter(Boolean).length
+  const activeFilterCount = [filters.stage, filters.owner, filters.source, filters.industry, filters.followUp, filters.priority, filters.archived ? '1' : ''].filter(Boolean).length
 
   async function exportCsv() {
     setExporting(true)
@@ -123,6 +140,14 @@ export function LeadsPage() {
             <Input aria-label="Search leads" placeholder="Search name, contact, city, email or phone" className="pl-9" value={searchDraft}
               onChange={(e) => setSearchDraft(e.target.value)} onBlur={() => searchDraft.trim() !== filters.search && setFilters({ search: searchDraft.trim() })} />
           </div>
+          <div role="radiogroup" aria-label="View" className="hidden shrink-0 rounded-lg bg-slate-100 p-1 sm:inline-flex">
+            {([['list', List, 'List'], ['board', KanbanSquare, 'Board']] as const).map(([v, Icon, label]) => (
+              <button key={v} type="button" role="radio" aria-checked={view === v} onClick={() => setView(v)}
+                className={`inline-flex h-8 items-center gap-1.5 rounded-md px-3 text-sm font-medium ${view === v ? 'bg-white text-navy-950 shadow-sm' : 'text-slate-600'}`}>
+                <Icon className="size-4" aria-hidden /> {label}
+              </button>
+            ))}
+          </div>
           <Button variant={showFilters ? 'dark' : 'secondary'} onClick={() => setShowFilters((v) => !v)} aria-expanded={showFilters}>
             <Filter className="size-4" /> <span className="hidden sm:inline">Filters</span>
             {activeFilterCount > 0 && <span className="rounded bg-brand-400 px-1.5 text-xs text-navy-950">{activeFilterCount}</span>}
@@ -154,6 +179,15 @@ export function LeadsPage() {
               <option value="">All industries</option>
               {industries?.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
             </Select>
+            <Select aria-label="Priority" value={filters.priority} onChange={(e) => setFilters({ priority: e.target.value as LeadFilters['priority'] })}>
+              <option value="">Any priority</option>
+              <option value="1">🔥 Hot</option><option value="2">Warm</option><option value="3">Normal</option>
+            </Select>
+            {view === 'list' && (
+              <Select aria-label="Sort" value={filters.sort} onChange={(e) => setFilters({ sort: e.target.value as LeadFilters['sort'] })}>
+                <option value="new">Newest first</option><option value="priority">Hottest first (call order)</option>
+              </Select>
+            )}
             <Select aria-label="Archived" value={filters.archived ? '1' : ''} onChange={(e) => setFilters({ archived: e.target.value === '1' })}>
               <option value="">Active leads</option>
               <option value="1">Archived leads</option>
@@ -167,10 +201,34 @@ export function LeadsPage() {
         )}
       </Card>
 
-      <Card className={isFetching && !isLoading ? 'opacity-70 transition-opacity' : ''}>
+      <div role="radiogroup" aria-label="View" className="mb-3 inline-flex rounded-lg bg-slate-200/60 p-1 sm:hidden">
+        {([['list', 'List'], ['board', 'Board']] as const).map(([v, label]) => (
+          <button key={v} type="button" role="radio" aria-checked={view === v} onClick={() => setView(v)}
+            className={`h-8 rounded-md px-4 text-sm font-medium ${view === v ? 'bg-white text-navy-950 shadow-sm' : 'text-slate-600'}`}>{label}</button>
+        ))}
+      </div>
+
+      {view === 'board' && (
+        isLoading ? <PageLoader /> : error ? <Card><ErrorState message={errorMessage(error)} onRetry={() => void refetch()} /></Card> : (
+          <>
+            {(data?.total ?? 0) > BOARD_LIMIT && (
+              <p className="mb-3 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900 ring-1 ring-amber-200">
+                Showing the first {BOARD_LIMIT} of {data?.total} leads. Use filters (priority, owner, stage) to focus the board.
+              </p>
+            )}
+            <LeadBoard rows={rows} nameOf={nameOf} stages={stages ?? []} canMoveAny={can('leads.edit_all')} meId={profile!.id}
+              onMove={async (id, stage) => {
+                try { await moveStage.mutateAsync({ id, stage }); toast.success('Moved') }
+                catch (e) { toast.error(errorMessage(e)); throw e }
+              }} />
+          </>
+        )
+      )}
+
+      {view === 'list' && <Card className={isFetching && !isLoading ? 'opacity-70 transition-opacity' : ''}>
         {isLoading ? <PageLoader /> : error ? <ErrorState message={errorMessage(error)} onRetry={() => void refetch()} /> : rows.length === 0 ? (
           <EmptyState
-            title={filters.search || activeFilterCount ? 'No leads match' : 'No leads yet'}
+            title={filters.search || activeFilterCount ? 'No leads match 🔍' : 'No leads yet… yet 👀'}
             description={filters.search || activeFilterCount ? 'Try a different search or clear the filters.' : 'Add your first prospect or import your existing lead sheet.'}
             action={can('leads.create') && !filters.search && !activeFilterCount ? <ButtonLink to="/leads/new"><Plus className="size-4" /> New lead</ButtonLink> : undefined}
           />
@@ -199,7 +257,7 @@ export function LeadsPage() {
                       <td className="px-4 py-3">
                         <Link to={`/leads/${l.id}`} className="font-medium text-navy-950 hover:underline" onClick={(e) => e.stopPropagation()}>{l.business_name}</Link>
                         <div className="text-xs text-slate-500">{[l.contact_person, l.city, l.phone].filter(Boolean).join(' · ') || '—'}</div>
-                        {l.do_not_contact && <Badge tone="red" className="mt-1">Do not contact</Badge>}
+                        <div className="mt-1 flex flex-wrap gap-1"><CallPriorityBadge priority={l.call_priority} />{l.do_not_contact && <Badge tone="red">Do not contact</Badge>}</div>
                       </td>
                       <td className="px-4 py-3"><StageBadge stageKey={l.stage_key} /></td>
                       <td className="px-4 py-3 text-slate-700">{l.owner_id ? nameOf(l.owner_id) : <span className="text-slate-400">Unassigned</span>}</td>
@@ -214,8 +272,42 @@ export function LeadsPage() {
             <Pagination page={page} pageSize={LEADS_PAGE_SIZE} total={data?.total ?? 0} onPage={setPage} />
           </>
         )}
-      </Card>
+      </Card>}
     </div>
+  )
+}
+
+function LeadBoard({ rows, nameOf, stages, canMoveAny, meId, onMove }: {
+  rows: LeadListRow[]; nameOf: (id: string | null | undefined) => string; stages: Array<{ key: string; label: string }>
+  canMoveAny: boolean; meId: string; onMove: (id: string, stage: string) => Promise<void>
+}) {
+  const ACCENT: Record<string, string> = { won: 'bg-emerald-500', lost: 'bg-red-500', interested: 'bg-brand-500', qualified: 'bg-violet-500', meeting_booked: 'bg-violet-500' }
+  const columns: KanbanColumn[] = stages.map((s) => ({ key: s.key, label: s.label, accent: ACCENT[s.key] }))
+  return (
+    <Kanban
+      columns={columns}
+      items={rows}
+      getId={(l) => l.id}
+      getColumn={(l) => l.stage_key}
+      canMove={(l) => canMoveAny || l.owner_id === meId}
+      onMove={(l, to) => onMove(l.id, to)}
+      emptyText="No leads in this stage"
+      renderCard={(l) => (
+        <div>
+          <Link to={`/leads/${l.id}`} draggable={false} className="block text-sm font-medium text-navy-950 hover:underline">{l.business_name}</Link>
+          <p className="mt-0.5 truncate text-xs text-slate-500">{[l.service_area ?? l.city, l.contact_person].filter(Boolean).join(' · ') || '—'}</p>
+          <div className="mt-2 flex flex-wrap items-center gap-1.5">
+            <CallPriorityBadge priority={l.call_priority} />
+            {l.rating != null && <span className="inline-flex items-center gap-0.5 text-xs text-slate-600"><Star className="size-3 fill-brand-400 text-brand-500" aria-hidden />{l.rating.toFixed(1)}{l.review_count != null && <span className="text-slate-400"> ({l.review_count})</span>}</span>}
+            {l.do_not_contact && <Badge tone="red">DNC</Badge>}
+          </div>
+          <div className="mt-2 flex items-center justify-between gap-2 text-xs">
+            <span className="truncate text-slate-500">{l.owner_id ? nameOf(l.owner_id) : 'Unassigned'}</span>
+            {l.next_follow_up_at && <FollowUpCell at={l.next_follow_up_at} />}
+          </div>
+        </div>
+      )}
+    />
   )
 }
 
@@ -227,6 +319,7 @@ function LeadCard({ lead: l, ownerName }: { lead: LeadListRow; ownerName: string
         <div className="flex flex-wrap items-center gap-2">
           <span className="font-medium text-navy-950">{l.business_name}</span>
           <StageBadge stageKey={l.stage_key} />
+          <CallPriorityBadge priority={l.call_priority} />
           {l.do_not_contact && <Badge tone="red">DNC</Badge>}
         </div>
         <p className="mt-0.5 truncate text-xs text-slate-500">{[l.contact_person, l.city].filter(Boolean).join(' · ') || '—'} · {l.owner_id ? ownerName : 'Unassigned'}</p>

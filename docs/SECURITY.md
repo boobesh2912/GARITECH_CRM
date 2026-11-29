@@ -33,7 +33,7 @@
 | Settings, audit log, role permissions | ✓ | – | – | – |
 The founder can change non-founder role permissions in Settings (audited).
 
-## Verified by tests (`tests/db`, 48 tests)
+## Verified by tests (`tests/db`, 58 tests)
 No sign-up without valid invitation; single use; expiry; revocation; email binding; codes not stored in plaintext;
 interns can’t invite/change roles/statuses/permissions or edit their role column; founder can’t be deactivated;
 pending users see nothing; exited users lose access; stipends/private details/audit hidden from interns and manager;
@@ -55,3 +55,9 @@ Size and MIME limits are set per bucket and re-checked in the UI.
 - Vercel headers: `X-Frame-Options: DENY`, `nosniff`, strict referrer, `noindex`.
 - Enable in Supabase: email confirmation, leaked-password protection, minimum password length 8+.
 - Before launch: repeat the role tests on the real project with three real accounts (founder, sales intern, content intern).
+
+## Added 29 Nov
+- **Money board:** readable by anyone with `finance.view` (granted to all roles at the owner’s request); only `finance.manage` (founder) writes, via RPCs with audit entries. Remove the permission per role in Settings to hide it.
+- **Team board:** posts are visible to everyone or only the chosen audience (RLS); links must be http(s). Only author/founder can remove.
+- **Check-in:** each person sees only their own sessions; `attendance.view_team` (founder, manager) sees everyone; only `employees.manage` can close another person’s session (audited). No activity or screen tracking.
+- **Departments / invitation dates:** `add_department` needs `invitations.manage` or `settings.manage`; engagement dates change only through `extend_engagement` (`employees.private`, audited).

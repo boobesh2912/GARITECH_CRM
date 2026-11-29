@@ -71,14 +71,35 @@ function useInvalidatePeople() {
 export function useCreateInvitation() {
   const invalidate = useInvalidatePeople()
   return useMutation({
-    mutationFn: async (a: { roleId: string; email?: string; validHours: number; designation?: string; department?: string; note?: string }) => {
+    mutationFn: async (a: {
+      roleId: string; email?: string; validHours: number; designation?: string; department?: string; note?: string
+      joiningDate?: string; endDate?: string; engagementType?: string
+    }) => {
       const rows = unwrap(await supabase.rpc('create_invitation', {
         p_role_id: a.roleId, p_email: a.email || null, p_valid_hours: a.validHours, p_designation: a.designation || null,
-        p_department: a.department || null, p_note: a.note || null,
+        p_department: a.department || null, p_note: a.note || null, p_joining_date: a.joiningDate || null,
+        p_end_date: a.endDate || null, p_engagement_type: a.engagementType || null,
       })) as Array<{ invitation_id: string; code: string; expires_at: string }>
       return rows[0]!
     },
     onSuccess: invalidate,
+  })
+}
+
+export function useAddDepartment() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async (name: string) => unwrap(await supabase.rpc('add_department', { p_name: name })) as string,
+    onSuccess: () => void qc.invalidateQueries({ queryKey: ['lookup_values'] }),
+  })
+}
+
+export function useExtendEngagement() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async (a: { id: string; newEnd: string | null; reason?: string }) =>
+      unwrap(await supabase.rpc('extend_engagement', { p_profile_id: a.id, p_new_end_date: a.newEnd, p_reason: a.reason || null })),
+    onSuccess: (_d, a) => void qc.invalidateQueries({ queryKey: ['employee', a.id, 'private'] }),
   })
 }
 

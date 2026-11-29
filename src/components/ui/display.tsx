@@ -6,7 +6,7 @@ import { initials } from '@/lib/format'
 import { Button } from './Button'
 
 export function Card({ className, children, as: As = 'section' }: { className?: string; children: ReactNode; as?: 'section' | 'div' | 'article' }) {
-  return <As className={cn('rounded-xl bg-white shadow-sm ring-1 ring-slate-200/80', className)}>{children}</As>
+  return <As className={cn('rounded-2xl bg-white shadow-[0_1px_2px_rgba(16,24,40,0.04)] ring-1 ring-slate-200/70', className)}>{children}</As>
 }
 
 export function CardHeader({ title, action, subtitle }: { title: ReactNode; action?: ReactNode; subtitle?: ReactNode }) {

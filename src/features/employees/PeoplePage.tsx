@@ -4,7 +4,7 @@ import { Check, Copy, KeyRound, UserPlus } from 'lucide-react'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { errorMessage } from '@/lib/errors'
 import { formatDate, formatDateTime, formatRelative } from '@/lib/format'
-import { useNameOf } from '@/lib/queries'
+import { useLookups, useNameOf } from '@/lib/queries'
 import { Button } from '@/components/ui/Button'
 import { Avatar, Badge, Card, CardHeader, EmptyState, ErrorState, PageHeader, type Tone } from '@/components/ui/display'
 import { Dialog } from '@/components/ui/Dialog'
@@ -12,7 +12,7 @@ import { Field, FormError, Input, Select } from '@/components/ui/form'
 import { PageLoader } from '@/components/ui/Spinner'
 import { useToast } from '@/components/ui/Toast'
 import type { EmploymentStatus, Invitation } from '@/types/db'
-import { STATUS_LABEL, useCreateInvitation, useEmployees, useInvitations, useRevokeInvitation, useRoles, useSetEmployeeStatus } from './api'
+import { STATUS_LABEL, useAddDepartment, useCreateInvitation, useEmployees, useInvitations, useRevokeInvitation, useRoles, useSetEmployeeStatus } from './api'
 
 const STATUS_TONE: Record<EmploymentStatus, Tone> = {
   invited: 'neutral', pending_approval: 'amber', active: 'green', paused: 'neutral', completed: 'navy', exited: 'neutral',
@@ -137,25 +137,45 @@ function InvitationList() {
   )
 }
 
+const ADD_NEW = '__add_new__'
+
 function InviteDialog({ onClose }: { onClose: () => void }) {
   const { data: roles } = useRoles()
+  const { data: departments } = useLookups('department')
   const create = useCreateInvitation()
+  const addDept = useAddDepartment()
   const assignable = roles?.filter((r) => !r.is_founder) ?? []
   const [roleId, setRoleId] = useState('')
   const [email, setEmail] = useState('')
-  const [designation, setDesignation] = useState('')
+  const [designation, setDesignation] = useState<string | null>(null) // null = follow the role name
   const [department, setDepartment] = useState('')
+  const [newDept, setNewDept] = useState('')
+  const [engagement, setEngagement] = useState('internship')
+  const [start, setStart] = useState('')
+  const [end, setEnd] = useState('')
   const [validHours, setValidHours] = useState(72)
   const [error, setError] = useState<string | null>(null)
   const [issued, setIssued] = useState<{ code: string; expires_at: string } | null>(null)
   const [copied, setCopied] = useState(false)
   const role = roleId || assignable.find((r) => r.key === 'sales_intern')?.id || assignable[0]?.id || ''
+  const roleName = assignable.find((r) => r.id === role)?.name ?? ''
+  const shownDesignation = designation ?? roleName
   const link = issued ? `${window.location.origin}/register?code=${encodeURIComponent(issued.code)}` : ''
 
   async function submit() {
     if (email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return setError('Enter a valid email or leave it blank.')
+    if (start && end && end < start) return setError('The end date must be after the start date.')
     try {
-      const res = await create.mutateAsync({ roleId: role, email: email.trim(), validHours, designation, department })
+      let dept = department
+      if (department === ADD_NEW) {
+        if (newDept.trim().length < 2) return setError('Type the new department name.')
+        await addDept.mutateAsync(newDept.trim())
+        dept = newDept.trim()
+      }
+      const res = await create.mutateAsync({
+        roleId: role, email: email.trim(), validHours, designation: shownDesignation, department: dept,
+        joiningDate: start, endDate: end, engagementType: engagement,
+      })
       setIssued(res)
     } catch (e) { setError(errorMessage(e)) }
   }
@@ -165,15 +185,15 @@ function InviteDialog({ onClose }: { onClose: () => void }) {
   }
 
   return (
-    <Dialog open onClose={onClose} title={issued ? 'Invitation created' : 'Invite an employee'}
-      description={issued ? 'Share this code privately with the person. It will not be shown again.' : 'A single-use code that expires. They’ll register, then you approve them.'}
-      footer={issued ? <Button variant="dark" onClick={onClose}>Done</Button> : <><Button variant="secondary" onClick={onClose}>Cancel</Button><Button variant="dark" loading={create.isPending} onClick={() => void submit()} disabled={!role}>Create invitation</Button></>}>
+    <Dialog open onClose={onClose} title={issued ? 'Invitation created 🎟️' : 'Invite someone'}
+      description={issued ? 'Share this code privately. It won’t be shown again.' : 'They get a one-time code, sign up, then you approve them.'}
+      footer={issued ? <Button variant="dark" onClick={onClose}>Done</Button> : <><Button variant="secondary" onClick={onClose}>Cancel</Button><Button variant="dark" loading={create.isPending || addDept.isPending} onClick={() => void submit()} disabled={!role}>Create invitation</Button></>}>
       {issued ? (
         <div className="space-y-4">
           <div className="rounded-xl bg-navy-950 p-4 text-center">
             <KeyRound className="mx-auto size-6 text-brand-300" aria-hidden />
             <p className="mt-2 font-mono text-xl font-semibold tracking-wider text-white select-all">{issued.code}</p>
-            <p className="mt-1 text-xs text-navy-200">Expires {formatDateTime(issued.expires_at)}</p>
+            <p className="mt-1 text-xs text-navy-200">Code stops working {formatDateTime(issued.expires_at)}</p>
           </div>
           <div className="flex flex-wrap gap-2">
             <Button variant="secondary" onClick={() => void copy(issued.code)}><Copy className="size-4" /> {copied ? 'Copied' : 'Copy code'}</Button>
@@ -183,23 +203,54 @@ function InviteDialog({ onClose }: { onClose: () => void }) {
       ) : (
         <div className="space-y-4">
           <FormError message={error} />
-          <Field label="Role" required hint="The role is fixed by the invitation; the employee cannot change it.">
+          <Field label="Role" required hint="Decides what they can do in the app. They can’t change it themselves. Edit what each role can do in Settings.">
             {(id, d) => (
-              <Select id={id} aria-describedby={d} value={role} onChange={(e) => setRoleId(e.target.value)}>
+              <Select id={id} aria-describedby={d} value={role} onChange={(e) => { setRoleId(e.target.value); setDesignation(null) }}>
                 {assignable.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
               </Select>
             )}
           </Field>
-          <Field label="Email (recommended)" hint="If set, only this email can use the code.">
+          <Field label="Email (recommended)" hint="If you add it, only this email can use the code.">
             {(id, d) => <Input id={id} aria-describedby={d} type="email" value={email} onChange={(e) => setEmail(e.target.value)} />}
           </Field>
           <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="Designation">{(id) => <Input id={id} value={designation} onChange={(e) => setDesignation(e.target.value)} placeholder="Sales Intern" />}</Field>
-            <Field label="Department">{(id) => <Input id={id} value={department} onChange={(e) => setDepartment(e.target.value)} placeholder="Sales" />}</Field>
+            <Field label="Job title" hint="Starts as the role name. Change it any time, e.g. “Reels Editor”.">
+              {(id, d) => <Input id={id} aria-describedby={d} value={shownDesignation} onChange={(e) => setDesignation(e.target.value)} />}
+            </Field>
+            <Field label="Department">
+              {(id) => (
+                <Select id={id} value={department} onChange={(e) => setDepartment(e.target.value)}>
+                  <option value="">— None —</option>
+                  {departments?.map((d) => <option key={d.id} value={d.label}>{d.label}</option>)}
+                  <option value={ADD_NEW}>➕ Add a new department…</option>
+                </Select>
+              )}
+            </Field>
+            {department === ADD_NEW && (
+              <Field label="New department name" className="sm:col-span-2">
+                {(id) => <Input id={id} autoFocus placeholder="e.g. Video Editing" value={newDept} onChange={(e) => setNewDept(e.target.value)} />}
+              </Field>
+            )}
           </div>
-          <Field label="Valid for">
-            {(id) => (
-              <Select id={id} value={validHours} onChange={(e) => setValidHours(Number(e.target.value))}>
+          <div className="rounded-xl bg-slate-50 p-3 ring-1 ring-slate-200">
+            <p className="mb-3 text-sm font-medium text-navy-900">How long are they with us?</p>
+            <div className="grid gap-4 sm:grid-cols-3">
+              <Field label="Type">
+                {(id) => (
+                  <Select id={id} value={engagement} onChange={(e) => setEngagement(e.target.value)}>
+                    <option value="internship">Internship</option><option value="full_time">Full-time</option><option value="part_time">Part-time</option>
+                    <option value="contract">Contract</option><option value="freelance">Freelance</option>
+                  </Select>
+                )}
+              </Field>
+              <Field label="Starts">{(id) => <Input id={id} type="date" value={start} onChange={(e) => setStart(e.target.value)} />}</Field>
+              <Field label="Ends (optional)">{(id) => <Input id={id} type="date" value={end} min={start || undefined} onChange={(e) => setEnd(e.target.value)} />}</Field>
+            </div>
+            <p className="mt-2 text-xs text-slate-500">Leave “Ends” empty if it’s ongoing. You can extend it later from their profile.</p>
+          </div>
+          <Field label="Code works for" hint="This is only how long the sign-up code stays valid before it expires — not the internship length. After this, make a new code.">
+            {(id, d) => (
+              <Select id={id} aria-describedby={d} value={validHours} onChange={(e) => setValidHours(Number(e.target.value))}>
                 <option value={24}>24 hours</option><option value={72}>3 days</option><option value={168}>7 days</option><option value={336}>14 days</option>
               </Select>
             )}

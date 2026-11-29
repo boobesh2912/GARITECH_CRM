@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.0 — 2026-11-29
+- Migrations 0006–0008: departments, invitation engagement dates, extend engagement, lead priority/rating/maps fields,
+  plain-language permissions, money board, team board, check-in/out.
+- Kanban boards for leads and tasks; task summary and workload; money board; team board with meeting links;
+  check-in/out; daily quote; matte styling; casual copy.
+- `VITE_SUPABASE_URL` is normalised (trailing slash / API path no longer breaks sign-up).
+- Tests: 58 DB, 16 unit, 20-screen render check.
+
 ## 0.1.0 — 2026-11-26
 Initial MVP foundation (Release 1 scope).
 - Database: 5 migrations; RLS on every table; invitation-only registration with hashed single-use codes; founder

@@ -14,6 +14,7 @@ export type Permission =
   | 'tasks.view_all' | 'tasks.manage'
   | 'employees.view' | 'employees.manage' | 'employees.private' | 'invitations.manage'
   | 'settings.manage' | 'audit.view'
+  | 'finance.view' | 'finance.manage' | 'announcements.post' | 'attendance.view_team'
 
 export interface Role {
   id: string
@@ -58,6 +59,9 @@ export interface Invitation {
   used_at: string | null
   used_by: string | null
   revoked_at: string | null
+  joining_date: string | null
+  end_date: string | null
+  engagement_type: string | null
   role?: Pick<Role, 'name'> | null
 }
 
@@ -81,7 +85,7 @@ export interface StipendChange {
   created_at: string
 }
 
-export type LookupKind = 'lead_source' | 'industry' | 'service' | 'rejection_reason' | 'lost_reason'
+export type LookupKind = 'lead_source' | 'industry' | 'service' | 'rejection_reason' | 'lost_reason' | 'department'
 
 export interface LookupValue {
   id: string
@@ -142,6 +146,13 @@ export interface Lead {
   archived_at: string | null
   created_at: string
   updated_at: string
+  call_priority: 1 | 2 | 3 | null
+  call_order: number | null
+  rating: number | null
+  review_count: number | null
+  maps_url: string | null
+  place_id: string | null
+  external_id: string | null
 }
 
 export interface DuplicateMatch {
@@ -408,4 +419,60 @@ export interface EmployeePerformanceRow {
   tasks_done_on_time: number
   revisions_requested: number
   tasks_overdue: number
+}
+
+export interface FinanceEntry {
+  id: string
+  kind: 'investment' | 'return' | 'expense'
+  amount_paise: number
+  entry_date: string
+  period_start: string | null
+  category: string | null
+  note: string | null
+  created_by: string | null
+  archived_at: string | null
+}
+
+export interface FinanceOverview {
+  invested_paise: number
+  returns_paise: number
+  expenses_paise: number
+  balance_paise: number
+  return_on_investment_pct: number | null
+  entries: number
+  by_category: Array<{ category: string; amount_paise: number }>
+  by_month: Array<{ month: string; invested_paise: number | null; returns_paise: number | null; expenses_paise: number | null }>
+}
+
+export interface Announcement {
+  id: string
+  kind: 'meeting' | 'link' | 'update'
+  title: string
+  body: string | null
+  url: string | null
+  starts_at: string | null
+  audience: string[] | null
+  pinned: boolean
+  created_by: string
+  created_at: string
+}
+
+export interface AttendanceSession {
+  id: string
+  profile_id: string
+  checked_in_at: string
+  checked_out_at: string | null
+  work_note: string | null
+  closed_by: string | null
+}
+
+export interface AttendanceRow {
+  profile_id: string
+  full_name: string
+  seconds_worked: number
+  days_present: number
+  sessions: number
+  checked_in_now: boolean | null
+  since: string | null
+  looks_forgotten: boolean
 }

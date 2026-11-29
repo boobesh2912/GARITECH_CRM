@@ -12,6 +12,5 @@ export function TaskStatusBadge({ status }: { status: TaskStatus }) {
   return <Badge tone={STATUS_TONE[status]}>{STATUS_LABEL[status]}</Badge>
 }
 export function PriorityBadge({ priority }: { priority: TaskPriority }) {
-  if (priority === 'medium') return null
   return <Badge tone={PRIORITY_TONE[priority]}>{PRIORITY_LABEL[priority]}</Badge>
 }

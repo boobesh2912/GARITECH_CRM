@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import {
   BarChart3, Bell, CalendarClock, CheckSquare, LayoutDashboard, LogOut, Menu, Settings, Users, Contact, X, UserCircle,
-  WifiOff,
+  WifiOff, Timer, Wallet,
 } from 'lucide-react'
 import { useQuery } from '@tanstack/react-query'
 import { cn } from '@/lib/cn'
@@ -19,6 +19,8 @@ const NAV: NavItem[] = [
   { to: '/leads', label: 'Sales CRM', icon: Contact, perm: ['leads.view'], mobile: true },
   { to: '/follow-ups', label: 'Follow-ups', icon: CalendarClock, perm: ['leads.view'], mobile: true },
   { to: '/tasks', label: 'Tasks', icon: CheckSquare, mobile: true },
+  { to: '/attendance', label: 'Check-ins', icon: Timer },
+  { to: '/money', label: 'Money', icon: Wallet, perm: ['finance.view'] },
   { to: '/people', label: 'People', icon: Users, perm: ['employees.view', 'employees.manage', 'invitations.manage'] },
   { to: '/reports', label: 'Reports', icon: BarChart3, perm: ['reports.view'] },
   { to: '/settings', label: 'Settings', icon: Settings, perm: ['settings.manage', 'audit.view'] },
@@ -96,7 +98,7 @@ export function AppShell() {
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded focus:bg-white focus:px-3 focus:py-2">Skip to content</a>
 
       {/* Desktop sidebar */}
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col justify-between bg-navy-950 p-4 lg:flex">
+      <aside className="grain fixed inset-y-0 left-0 z-30 hidden w-64 flex-col justify-between bg-navy-950 p-4 lg:flex">
         <div className="space-y-6">
           <div className="px-2 pt-1"><Wordmark inverted /></div>
           {navList}

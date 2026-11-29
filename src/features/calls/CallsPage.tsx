@@ -115,7 +115,7 @@ export function CallsPage() {
       </Card>
       <Card>
         {isLoading ? <PageLoader /> : error ? <ErrorState message={errorMessage(error)} onRetry={() => void refetch()} /> : !data?.rows.length ? (
-          <EmptyState title="No calls in this view" description="Try a wider date range or different filters." />
+          <EmptyState title="No calls here (yet) 📞" description="Try a wider date range or different filters." />
         ) : (
           <>
             <ul className="divide-y divide-slate-100">

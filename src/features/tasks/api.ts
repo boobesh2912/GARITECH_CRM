@@ -22,13 +22,13 @@ export function useTasks(view: TaskView, userId: string, assignee: string) {
     placeholderData: keepPreviousData,
     queryFn: async () => {
       let q = supabase.from('tasks').select(TASK_COLUMNS)
-      if (view === 'mine') q = q.eq('assignee_id', userId).in('status', [...OPEN_STATUSES, 'submitted'])
+      if (view === 'mine') q = q.eq('assignee_id', userId).in('status', [...OPEN_STATUSES, 'submitted', 'approved'])
       if (view === 'created') q = q.eq('created_by', userId).not('status', 'in', '(completed,cancelled,approved)')
       if (view === 'review') q = q.eq('status', 'submitted')
-      if (view === 'all') q = q.not('status', 'in', '(completed,cancelled,approved,assignment_rejected)')
+      if (view === 'all') q = q.not('status', 'in', '(completed,cancelled,assignment_rejected)')
       if (view === 'done') q = q.in('status', ['approved', 'completed', 'cancelled', 'assignment_rejected'])
       if (assignee && view !== 'mine') q = q.eq('assignee_id', assignee)
-      q = view === 'done' ? q.order('updated_at', { ascending: false }) : q.order('due_at', { ascending: true, nullsFirst: false }).order('created_at', { ascending: false })
+      q = view === 'done' ? q.order('updated_at', { ascending: false }) : q.order('priority', { ascending: false }).order('due_at', { ascending: true, nullsFirst: false }).order('created_at', { ascending: false })
       return unwrap(await q.limit(200)) as Task[]
     },
   })
@@ -104,26 +104,37 @@ export function useCreateTask() {
   })
 }
 
-type TaskAction =
+export type TaskAction =
   | { kind: 'progress'; status: 'not_started' | 'in_progress' | 'blocked'; note?: string }
   | { kind: 'submit'; note?: string; url?: string }
   | { kind: 'review'; approve: boolean; notes?: string }
   | { kind: 'complete' }
   | { kind: 'cancel'; reason?: string }
 
+export async function runTaskAction(taskId: string, a: TaskAction) {
+  switch (a.kind) {
+    case 'progress': return unwrap(await supabase.rpc('update_task_progress', { p_task_id: taskId, p_status: a.status, p_note: a.note || null }))
+    case 'submit': return unwrap(await supabase.rpc('submit_task', { p_task_id: taskId, p_note: a.note || null, p_url: a.url || null }))
+    case 'review': return unwrap(await supabase.rpc('review_task', { p_task_id: taskId, p_approve: a.approve, p_notes: a.notes || null }))
+    case 'complete': return unwrap(await supabase.rpc('complete_task', { p_task_id: taskId }))
+    case 'cancel': return unwrap(await supabase.rpc('cancel_task', { p_task_id: taskId, p_reason: a.reason || null }))
+  }
+}
+
 export function useTaskAction(taskId: string) {
   const invalidate = useInvalidateTasks()
   return useMutation({
-    mutationFn: async (a: TaskAction) => {
-      switch (a.kind) {
-        case 'progress': return unwrap(await supabase.rpc('update_task_progress', { p_task_id: taskId, p_status: a.status, p_note: a.note || null }))
-        case 'submit': return unwrap(await supabase.rpc('submit_task', { p_task_id: taskId, p_note: a.note || null, p_url: a.url || null }))
-        case 'review': return unwrap(await supabase.rpc('review_task', { p_task_id: taskId, p_approve: a.approve, p_notes: a.notes || null }))
-        case 'complete': return unwrap(await supabase.rpc('complete_task', { p_task_id: taskId }))
-        case 'cancel': return unwrap(await supabase.rpc('cancel_task', { p_task_id: taskId, p_reason: a.reason || null }))
-      }
-    },
+    mutationFn: async (a: TaskAction) => runTaskAction(taskId, a),
     onSuccess: () => invalidate(taskId),
+  })
+}
+
+/** For the board: the task id is chosen per drop, not per hook call. */
+export function useBoardTaskAction() {
+  const invalidate = useInvalidateTasks()
+  return useMutation({
+    mutationFn: async (a: { taskId: string; action: TaskAction }) => runTaskAction(a.taskId, a.action),
+    onSuccess: (_d, a) => invalidate(a.taskId),
   })
 }
 

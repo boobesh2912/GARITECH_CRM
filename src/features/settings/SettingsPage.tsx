@@ -17,7 +17,7 @@ import type { AuditLog, LookupKind, PermissionRow } from '@/types/db'
 type Section = 'lists' | 'roles' | 'audit'
 const KINDS: Array<{ kind: LookupKind; label: string }> = [
   { kind: 'lead_source', label: 'Lead sources' }, { kind: 'industry', label: 'Industries' }, { kind: 'service', label: 'Services' },
-  { kind: 'rejection_reason', label: 'Rejection reasons' }, { kind: 'lost_reason', label: 'Lost reasons' },
+  { kind: 'department', label: 'Departments' }, { kind: 'rejection_reason', label: 'Rejection reasons' }, { kind: 'lost_reason', label: 'Lost reasons' },
 ]
 
 export function SettingsPage() {

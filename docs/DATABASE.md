@@ -11,6 +11,10 @@ PostgreSQL on Supabase. Migrations in `supabase/migrations/` (apply in filename 
 | `…0004_tasks` | notifications, task_recurrences, tasks, task_assignment_requests, task_reviews, task_comments, task_attachments, task_status_history; RPCs |
 | `…0005_analytics_storage` | `dashboard_metrics`, `employee_performance`, storage buckets + policies |
 
+| `…0006_people_leads` | `department` lookup + `add_department`; invitation start/end/type; `extend_engagement`; lead `call_priority/call_order/rating/review_count/maps_url/place_id/external_id`; plain-language permission text |
+| `…0007_finance_board` | `finance_entries` (+ `add_/archive_finance_entry`, `finance_overview`); `announcements` (+ `post_/archive_announcement`) |
+| `…0008_attendance` | `attendance_sessions` (one open per person), `check_in`, `check_out`, `force_check_out`, `attendance_summary` |
+
 ## Key RPCs (all re-check permissions)
 | Function | Purpose |
 | --- | --- |
@@ -55,3 +59,10 @@ Conversion rates shown in the UI state their denominator (e.g. “% of attempts�
 ## Normalisation (duplicate matching)
 `normalize_phone`: digits only; strips leading `91` (12 digits), `0` (11 digits) or `091` (13 digits). Mirrored in
 `src/lib/normalize.ts`. Display values are preserved as entered.
+
+## Money board
+`finance_overview().balance = invested + returns − expenses` (non-archived entries). Entries are archived with a reason, never deleted.
+Opening entries (owner-provided, 29 Nov 2026) are in `supabase/seed/opening_finance_entries.sql` (not a migration).
+
+## Attendance
+Hours = sum of (check-out − check-in) per session; open sessions count to “now” (or end of range). A session open > 16 h is flagged “forgot to check out”.

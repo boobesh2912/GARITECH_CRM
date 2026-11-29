@@ -19,14 +19,14 @@ interface FormState {
   business_name: string; contact_person: string; phone: string; alt_phone: string; email: string; website: string
   instagram_url: string; linkedin_url: string; other_links: string; address: string; city: string; service_area: string
   industry_id: string; source_id: string; stage_key: string; interest_level: InterestLevel; service_interest: string[]
-  requirement: string; estimated_value: string; notes: string; lost_reason: string; owner_id: string
+  requirement: string; estimated_value: string; notes: string; lost_reason: string; owner_id: string; call_priority: '' | '1' | '2' | '3'
 }
 
 const blank: FormState = {
   business_name: '', contact_person: '', phone: '', alt_phone: '', email: '', website: '', instagram_url: '',
   linkedin_url: '', other_links: '', address: '', city: 'Chennai', service_area: '', industry_id: '', source_id: '',
   stage_key: 'new', interest_level: 'unknown', service_interest: [], requirement: '', estimated_value: '', notes: '',
-  lost_reason: '', owner_id: '',
+  lost_reason: '', owner_id: '', call_priority: '',
 }
 
 function fromLead(l: Lead): FormState {
@@ -38,6 +38,7 @@ function fromLead(l: Lead): FormState {
     service_interest: l.service_interest ?? [], requirement: l.requirement ?? '',
     estimated_value: l.estimated_value_paise != null ? String(l.estimated_value_paise / 100) : '',
     notes: l.notes ?? '', lost_reason: l.lost_reason ?? '', owner_id: l.owner_id ?? '',
+    call_priority: l.call_priority ? (String(l.call_priority) as FormState['call_priority']) : '',
   }
 }
 
@@ -126,6 +127,7 @@ export function LeadFormPage() {
       interest_level: form.interest_level, service_interest: form.service_interest, requirement: nul(form.requirement),
       estimated_value_paise: rupeesToPaise(form.estimated_value), notes: nul(form.notes),
       lost_reason: form.stage_key === 'lost' ? nul(form.lost_reason) : null,
+      call_priority: form.call_priority ? (Number(form.call_priority) as 1 | 2 | 3) : null,
       ...(isEdit ? {} : { owner_id: form.owner_id || null }),
     }
   }
@@ -244,6 +246,13 @@ export function LeadFormPage() {
               {(fid) => (
                 <Select id={fid} {...bind('stage_key')}>
                   {stages?.map((s) => <option key={s.key} value={s.key}>{s.label}</option>)}
+                </Select>
+              )}
+            </Field>
+            <Field label="Call priority" hint="Hot leads float to the top when sorting by priority.">
+              {(fid, d) => (
+                <Select id={fid} aria-describedby={d} {...bind('call_priority')}>
+                  <option value="">Not set</option><option value="1">🔥 Hot</option><option value="2">Warm</option><option value="3">Normal</option>
                 </Select>
               )}
             </Field>

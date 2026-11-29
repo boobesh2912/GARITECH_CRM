@@ -34,7 +34,7 @@ export function NotificationsPage() {
         actions={unread ? <Button variant="secondary" loading={markRead.isPending} onClick={() => markRead.mutate('all')}>Mark all read</Button> : undefined} />
       <Card>
         {isLoading ? <PageLoader /> : error ? <ErrorState message={errorMessage(error)} onRetry={() => void refetch()} /> : !data?.length ? (
-          <EmptyState icon={<Bell className="size-6" />} title="No notifications yet" description="Task assignments, approvals and reviews appear here." />
+          <EmptyState icon={<Bell className="size-6" />} title="Nothing to see here 🫥" description="Task assignments, approvals and meeting links will pop up here." />
         ) : (
           <ul className="divide-y divide-slate-100">
             {data.map((n) => {

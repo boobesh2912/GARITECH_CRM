@@ -12,16 +12,19 @@ export interface LeadFilters {
   source: string
   industry: string
   followUp: '' | 'overdue' | 'today' | 'none'
+  priority: '' | '1' | '2' | '3'
+  sort: 'new' | 'priority'
   archived: boolean
 }
 
-export const emptyLeadFilters: LeadFilters = { search: '', stage: '', owner: '', source: '', industry: '', followUp: '', archived: false }
+export const emptyLeadFilters: LeadFilters = { search: '', stage: '', owner: '', source: '', industry: '', followUp: '', priority: '', sort: 'new', archived: false }
 
 export type LeadListRow = Pick<Lead,
   'id' | 'business_name' | 'contact_person' | 'phone' | 'city' | 'stage_key' | 'interest_level' | 'owner_id' |
-  'source_id' | 'industry_id' | 'last_contacted_at' | 'next_follow_up_at' | 'do_not_contact' | 'archived_at' | 'created_at'>
+  'source_id' | 'industry_id' | 'last_contacted_at' | 'next_follow_up_at' | 'do_not_contact' | 'archived_at' | 'created_at' |
+  'call_priority' | 'call_order' | 'rating' | 'review_count' | 'service_area'>
 
-const LIST_COLUMNS = 'id, business_name, contact_person, phone, city, stage_key, interest_level, owner_id, source_id, industry_id, last_contacted_at, next_follow_up_at, do_not_contact, archived_at, created_at'
+const LIST_COLUMNS = 'id, business_name, contact_person, phone, city, stage_key, interest_level, owner_id, source_id, industry_id, last_contacted_at, next_follow_up_at, do_not_contact, archived_at, created_at, call_priority, call_order, rating, review_count, service_area'
 
 /** Escape user input for PostgREST `or=(…ilike…)` filters. */
 function ilikeTerm(s: string) {
@@ -40,6 +43,7 @@ export function buildLeadQuery(f: LeadFilters, userId: string, dayBounds: { star
   if (f.followUp === 'overdue') q = q.lt('next_follow_up_at', new Date().toISOString())
   if (f.followUp === 'today') q = q.gte('next_follow_up_at', dayBounds.start).lt('next_follow_up_at', dayBounds.end)
   if (f.followUp === 'none') q = q.is('next_follow_up_at', null)
+  if (f.priority) q = q.eq('call_priority', Number(f.priority))
   const term = ilikeTerm(f.search)
   if (term) {
     const digits = term.replace(/\D/g, '')
@@ -56,12 +60,46 @@ export function useLeads(f: LeadFilters, page: number, userId: string, dayBounds
     placeholderData: keepPreviousData,
     queryFn: async () => {
       const from = page * LEADS_PAGE_SIZE
-      const res = await buildLeadQuery(f, userId, dayBounds)
-        .order('created_at', { ascending: false })
-        .range(from, from + LEADS_PAGE_SIZE - 1)
+      const base = buildLeadQuery(f, userId, dayBounds)
+      const ordered = f.sort === 'priority'
+        ? base.order('call_priority', { ascending: true, nullsFirst: false }).order('call_order', { ascending: true, nullsFirst: false }).order('created_at', { ascending: false })
+        : base.order('created_at', { ascending: false })
+      const res = await ordered.range(from, from + LEADS_PAGE_SIZE - 1)
       if (res.error) throw res.error
       return { rows: (res.data ?? []) as unknown as LeadListRow[], total: res.count ?? 0 }
     },
+  })
+}
+
+export const BOARD_LIMIT = 600
+
+/** Every matching active lead (up to BOARD_LIMIT) for the board view, hottest first. */
+export function useLeadBoard(f: LeadFilters, userId: string, dayBounds: { start: string; end: string }, enabled: boolean) {
+  return useQuery({
+    queryKey: ['leads', 'board', f, dayBounds.start],
+    enabled,
+    placeholderData: keepPreviousData,
+    queryFn: async () => {
+      const res = await buildLeadQuery({ ...f, archived: false }, userId, dayBounds)
+        .order('call_priority', { ascending: true, nullsFirst: false })
+        .order('call_order', { ascending: true, nullsFirst: false })
+        .order('created_at', { ascending: false })
+        .range(0, BOARD_LIMIT - 1)
+      if (res.error) throw res.error
+      return { rows: (res.data ?? []) as unknown as LeadListRow[], total: res.count ?? 0 }
+    },
+  })
+}
+
+export function useMoveLeadStage() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async (a: { id: string; stage: string }) => {
+      const res = await supabase.from('leads').update({ stage_key: a.stage }).eq('id', a.id).select('id')
+      if (res.error) throw res.error
+      if (!res.data?.length) throw new Error('You can only move leads that are yours (or that you added). Ask the owner or the founder.')
+    },
+    onSettled: () => { void qc.invalidateQueries({ queryKey: ['leads'] }); void qc.invalidateQueries({ queryKey: ['dashboard'] }) },
   })
 }
 
@@ -117,7 +155,8 @@ export async function findDuplicates(input: DuplicateInput, excludeId?: string) 
 }
 
 export type LeadInput = Omit<Lead,
-  'id' | 'created_at' | 'updated_at' | 'created_by' | 'archived_at' | 'last_contacted_at' | 'next_follow_up_at'>
+  'id' | 'created_at' | 'updated_at' | 'created_by' | 'archived_at' | 'last_contacted_at' | 'next_follow_up_at' |
+  'call_order' | 'rating' | 'review_count' | 'maps_url' | 'place_id' | 'external_id'>
 
 export function useSaveLead() {
   const qc = useQueryClient()

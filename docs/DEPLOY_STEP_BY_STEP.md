@@ -63,6 +63,21 @@ You will do 4 things: **A.** make the database (Supabase) → **B.** copy 2 keys
 3. Open your Vercel address + `/register` → paste the code → **Continue** → fill name, the **same email**, a password → **Create account**.
 4. Check your inbox for the confirmation email (if you turned on Confirm email) → click the link → go to the app → **Sign in**. You land on the dashboard as Founder. 🎉
 
+## UPDATE (29 Nov) — get the new features + your leads (you already did A–D)
+
+**1. Update the database (once).** Supabase → **SQL Editor → New query** → paste the whole contents of
+`https://github.com/boobesh2912/garitech_crm/blob/main/supabase/update_after_0005.sql` (click **Raw**, Ctrl+A, Ctrl+C) → **Run**.
+You should see three rows at the bottom: `expense 15000`, `investment 10000`, `return 3000` — those are your opening money entries.
+(Running it twice is safe for the money entries but the tables part errors the second time — if it does, that just means it already worked.)
+
+**2. Redeploy the app.** Vercel picks up the new code from `main` by itself in ~1 minute. Hard-refresh the app (Ctrl+Shift+R).
+
+**3. Import your 211 leads.** Supabase → **SQL Editor → New query** → open the file **`leads_import.sql`** I sent you (any text editor), copy everything, paste, **Run**.
+Last line of the result should say `211`. Open **Sales CRM** in the app — you'll see them all as *Ready to Call*, unassigned, 🔥 Hot first when you sort by "Hottest first".
+Running it twice does NOT duplicate anything.
+
+**4. Assign when you're ready.** Sales CRM → open a lead → **Assign**. Or in **Board** view, assign from the lead page; interns can also **Claim** unowned leads.
+
 ## E. Add your interns (when they join)
 
 1. In the app: **People → Invite** → role **Sales intern**, type their email → **Create invitation** → copy the code (or **Copy sign-up link**) and send it privately (WhatsApp is fine).

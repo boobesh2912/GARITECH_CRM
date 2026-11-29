@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
-import { CalendarClock, Check, ClipboardCheck, Plus, Repeat, X } from 'lucide-react'
+import { useEffect, useMemo, useState } from 'react'
+import { Link, useSearchParams } from 'react-router-dom'
+import { CalendarClock, Check, ClipboardCheck, KanbanSquare, List, Plus, Repeat, X } from 'lucide-react'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { isPast } from '@/lib/dates'
 import { errorMessage } from '@/lib/errors'
@@ -15,11 +15,15 @@ import { useToast } from '@/components/ui/Toast'
 import type { Task, TaskAssignmentRequest } from '@/types/db'
 import { generateRecurringTasks, OPEN_STATUSES, useDecideAssignment, usePendingAssignmentRequests, useRecurrences, useTasks, type TaskView } from './api'
 import { NewTaskDialog } from './NewTaskDialog'
+import { TasksBoard } from './TasksBoard'
 import { RecurrenceDialog } from './RecurrenceDialog'
 import { PriorityBadge, TaskStatusBadge } from './ui'
 
 export function TasksPage() {
   const { profile, can } = useAuth()
+  const [params, setParams] = useSearchParams()
+  const layout: 'list' | 'board' = params.get('layout') === 'board' ? 'board' : 'list'
+  const setLayout = (l: 'list' | 'board') => { const p = new URLSearchParams(params); if (l === 'board') p.set('layout', 'board'); else p.delete('layout'); setParams(p, { replace: true }) }
   const [view, setView] = useState<TaskView>('mine')
   const [assignee, setAssignee] = useState('')
   const [newOpen, setNewOpen] = useState(false)
@@ -51,7 +55,17 @@ export function TasksPage() {
       {canApprove && (requests.data?.length ?? 0) > 0 && <ApprovalQueue requests={requests.data!} />}
 
       <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <Tabs value={view} onChange={setView} items={tabs} />
+        <div className="flex flex-wrap items-center gap-2">
+          <Tabs value={view} onChange={setView} items={tabs} />
+          <div role="radiogroup" aria-label="Layout" className="inline-flex rounded-lg bg-slate-200/60 p-1">
+            {([['list', List, 'List'], ['board', KanbanSquare, 'Board']] as const).map(([v, Icon, label]) => (
+              <button key={v} type="button" role="radio" aria-checked={layout === v} onClick={() => setLayout(v)}
+                className={`inline-flex h-8 items-center gap-1.5 rounded-md px-3 text-sm font-medium ${layout === v ? 'bg-white text-navy-950 shadow-sm' : 'text-slate-600'}`}>
+                <Icon className="size-4" aria-hidden /> {label}
+              </button>
+            ))}
+          </div>
+        </div>
         {view !== 'mine' && (can('tasks.view_all') || view === 'created') && (
           <Select aria-label="Filter by assignee" className="sm:w-56" value={assignee} onChange={(e) => setAssignee(e.target.value)}>
             <option value="">Anyone</option>
@@ -60,11 +74,15 @@ export function TasksPage() {
         )}
       </div>
 
+      {data && view !== 'done' && <SummaryStrip tasks={data} mine={view === 'mine'} />}
+      {data && view === 'all' && can('tasks.view_all') && <Workload tasks={data} />}
+
+      {layout === 'board' && view !== 'done' && data?.length ? <TasksBoard tasks={data} /> : (
       <Card>
         {isLoading ? <PageLoader /> : error ? <ErrorState message={errorMessage(error)} onRetry={() => void refetch()} /> :
           !data?.length ? (
             <EmptyState icon={<ClipboardCheck className="size-6" />}
-              title={view === 'mine' ? 'No open tasks assigned to you' : view === 'review' ? 'Nothing waiting for review' : 'No tasks here'}
+              title={view === 'mine' ? 'Inbox zero energy ✨ Nothing on your plate' : view === 'review' ? 'Nothing waiting for review' : 'No tasks here'}
               action={can('tasks.create') && view !== 'review' ? <Button onClick={() => setNewOpen(true)}><Plus className="size-4" /> New task</Button> : undefined} />
           ) : (
             <ul className="divide-y divide-slate-100">
@@ -72,12 +90,81 @@ export function TasksPage() {
             </ul>
           )}
       </Card>
+      )}
 
       {can('tasks.create') && <RecurrenceList />}
 
       {newOpen && <NewTaskDialog open onClose={() => setNewOpen(false)} />}
       {recOpen && <RecurrenceDialog open onClose={() => setRecOpen(false)} />}
     </div>
+  )
+}
+
+function startOfTomorrow() { const d = new Date(); d.setHours(24, 0, 0, 0); return d.getTime() }
+
+/** "How's my plate?" — counts for the tasks currently shown. */
+function SummaryStrip({ tasks, mine }: { tasks: Task[]; mine: boolean }) {
+  const open = tasks.filter((t) => OPEN_STATUSES.includes(t.status))
+  const cut = startOfTomorrow()
+  const stats = [
+    { label: mine ? 'On your plate' : 'Open', value: open.length, tone: '' },
+    { label: 'Urgent / high', value: open.filter((t) => t.priority === 'urgent' || t.priority === 'high').length, tone: 'text-red-700' },
+    { label: 'Due today', value: open.filter((t) => t.due_at && !isPast(t.due_at) && new Date(t.due_at).getTime() < cut).length, tone: 'text-amber-700' },
+    { label: 'Overdue', value: open.filter((t) => isPast(t.due_at)).length, tone: 'text-red-700' },
+    { label: 'In review', value: tasks.filter((t) => t.status === 'submitted').length, tone: 'text-violet-700' },
+    { label: 'Approved', value: tasks.filter((t) => t.status === 'approved').length, tone: 'text-emerald-700' },
+  ]
+  return (
+    <section aria-label="Task summary" className="mb-4 grid grid-cols-3 gap-2 lg:grid-cols-6">
+      {stats.map((s) => (
+        <div key={s.label} className="rounded-xl bg-white p-3 ring-1 ring-slate-200/80">
+          <p className={`text-2xl font-semibold tabular-nums ${s.value ? s.tone : 'text-slate-300'}`}>{s.value}</p>
+          <p className="text-xs text-slate-500">{s.label}</p>
+        </div>
+      ))}
+    </section>
+  )
+}
+
+/** Founder view: who has how much on their plate, by priority. */
+function Workload({ tasks }: { tasks: Task[] }) {
+  const nameOf = useNameOf()
+  const rows = useMemo(() => {
+    const m = new Map<string, { open: number; urgent: number; high: number; medium: number; low: number; overdue: number; review: number }>()
+    for (const t of tasks) {
+      const r = m.get(t.assignee_id) ?? { open: 0, urgent: 0, high: 0, medium: 0, low: 0, overdue: 0, review: 0 }
+      if (OPEN_STATUSES.includes(t.status)) { r.open++; r[t.priority]++; if (isPast(t.due_at)) r.overdue++ }
+      if (t.status === 'submitted') r.review++
+      m.set(t.assignee_id, r)
+    }
+    return [...m.entries()].sort((a, b) => b[1].open - a[1].open)
+  }, [tasks])
+  if (!rows.length) return null
+  return (
+    <Card className="mb-4">
+      <CardHeader title="Workload by person" subtitle="Open tasks split by priority — spot who’s buried and who has room." />
+      <div className="overflow-x-auto">
+        <table className="w-full min-w-[32rem] text-left text-sm tabular-nums">
+          <thead className="border-b border-slate-200 text-xs text-slate-500 uppercase">
+            <tr><th className="px-4 py-2">Person</th><th className="px-3 py-2 text-right">Open</th><th className="px-3 py-2 text-right">Urgent</th><th className="px-3 py-2 text-right">High</th><th className="px-3 py-2 text-right">Medium</th><th className="px-3 py-2 text-right">Low</th><th className="px-3 py-2 text-right">Overdue</th><th className="px-3 py-2 text-right">In review</th></tr>
+          </thead>
+          <tbody className="divide-y divide-slate-100">
+            {rows.map(([id, r]) => (
+              <tr key={id}>
+                <td className="px-4 py-2 font-medium text-navy-950">{nameOf(id)}</td>
+                <td className="px-3 py-2 text-right">{r.open}</td>
+                <td className={`px-3 py-2 text-right ${r.urgent ? 'font-medium text-red-700' : 'text-slate-400'}`}>{r.urgent}</td>
+                <td className={`px-3 py-2 text-right ${r.high ? 'text-amber-700' : 'text-slate-400'}`}>{r.high}</td>
+                <td className="px-3 py-2 text-right text-slate-600">{r.medium}</td>
+                <td className="px-3 py-2 text-right text-slate-400">{r.low}</td>
+                <td className={`px-3 py-2 text-right ${r.overdue ? 'font-medium text-red-700' : 'text-slate-400'}`}>{r.overdue}</td>
+                <td className="px-3 py-2 text-right text-violet-700">{r.review}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </Card>
   )
 }
 

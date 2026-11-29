@@ -1,12 +1,13 @@
 import { useRef, useState } from 'react'
 import { useParams } from 'react-router-dom'
+import { useLookups } from '@/lib/queries'
 import { FileText, Lock, Upload } from 'lucide-react'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { errorMessage } from '@/lib/errors'
 import { formatDate, formatPaise, formatRelative, humanize, rupeesToPaise } from '@/lib/format'
 import { todayYmd, ymdToString } from '@/lib/dates'
 import { Button } from '@/components/ui/Button'
-import { Avatar, Card, CardHeader, DescriptionList, ErrorState, PageHeader } from '@/components/ui/display'
+import { Avatar, Badge, Card, CardHeader, DescriptionList, ErrorState, PageHeader } from '@/components/ui/display'
 import { Dialog } from '@/components/ui/Dialog'
 import { Field, FormError, Input, Select, Textarea } from '@/components/ui/form'
 import { PageLoader } from '@/components/ui/Spinner'
@@ -14,7 +15,7 @@ import { useToast } from '@/components/ui/Toast'
 import type { EmployeeDetails, EmploymentStatus, Profile, StipendChange } from '@/types/db'
 import {
   employeeDocumentUrl, STATUS_LABEL, useAddStipendChange, useChangeRole, useEmployee, useEmployeePrivate, useRoles, useSaveEmployeeDetails,
-  useSetEmployeeStatus, useUpdateWorkInfo, useUploadEmployeeDocument,
+  useExtendEngagement, useSetEmployeeStatus, useUpdateWorkInfo, useUploadEmployeeDocument,
 } from './api'
 import { EmploymentBadge } from './PeoplePage'
 
@@ -59,6 +60,7 @@ export function EmployeeProfilePage() {
 function WorkInfoCard({ profile: p, canEdit }: { profile: Profile; canEdit: boolean }) {
   const toast = useToast()
   const save = useUpdateWorkInfo()
+  const { data: departments } = useLookups('department')
   const [editing, setEditing] = useState(false)
   const [designation, setDesignation] = useState(p.designation ?? '')
   const [department, setDepartment] = useState(p.department ?? '')
@@ -69,7 +71,14 @@ function WorkInfoCard({ profile: p, canEdit }: { profile: Profile; canEdit: bool
         {editing ? (
           <div className="space-y-3">
             <Field label="Designation">{(id) => <Input id={id} value={designation} onChange={(e) => setDesignation(e.target.value)} />}</Field>
-            <Field label="Department / team">{(id) => <Input id={id} value={department} onChange={(e) => setDepartment(e.target.value)} />}</Field>
+            <Field label="Department / team">
+              {(id) => (
+                <Select id={id} value={department} onChange={(e) => setDepartment(e.target.value)}>
+                  <option value="">— None —</option>
+                  {[...new Set([...(departments?.map((d) => d.label) ?? []), ...(department ? [department] : [])])].map((d) => <option key={d} value={d}>{d}</option>)}
+                </Select>
+              )}
+            </Field>
             <div className="flex gap-2">
               <Button size="sm" variant="dark" loading={save.isPending} onClick={() => void save.mutateAsync({ id: p.id, designation, department })
                 .then(() => { toast.success('Saved'); setEditing(false) }).catch((e) => toast.error(errorMessage(e)))}>Save</Button>
@@ -180,9 +189,39 @@ function DetailsCard({ profileId, details }: { profileId: string; details: Emplo
         </Field>
         <Field label="Duration">{(id) => <Input id={id} placeholder="e.g. 3 months" value={f.duration_label} onChange={(e) => setF({ ...f, duration_label: e.target.value })} />}</Field>
         <Field label="Private notes" className="sm:col-span-2">{(id) => <Textarea id={id} value={f.private_notes} onChange={(e) => setF({ ...f, private_notes: e.target.value })} />}</Field>
+        <div className="sm:col-span-2"><EngagementTimeline profileId={profileId} start={details?.joining_date ?? null} end={details?.end_date ?? null} /></div>
         <div><Button size="sm" variant="dark" loading={save.isPending} onClick={() => void submit()}>Save</Button></div>
       </div>
     </Card>
+  )
+}
+
+function EngagementTimeline({ profileId, start, end }: { profileId: string; start: string | null; end: string | null }) {
+  const toast = useToast()
+  const extend = useExtendEngagement()
+  const today = ymdToString(todayYmd())
+  const daysLeft = end ? Math.round((new Date(end).getTime() - new Date(today).getTime()) / 86_400_000) : null
+  function addMonths(base: string, n: number) {
+    const d = new Date(base + 'T00:00:00Z'); d.setUTCMonth(d.getUTCMonth() + n); return d.toISOString().slice(0, 10)
+  }
+  async function go(newEnd: string | null, label: string) {
+    try { await extend.mutateAsync({ id: profileId, newEnd, reason: label }); toast.success(newEnd ? `End date is now ${formatDate(newEnd)}` : 'End date cleared (ongoing)') }
+    catch (e) { toast.error(errorMessage(e)) }
+  }
+  const base = end && end > today ? end : today
+  return (
+    <div className="rounded-xl bg-slate-50 p-3 ring-1 ring-slate-200">
+      <p className="text-sm font-medium text-navy-900">
+        {start ? formatDate(start) : 'Start not set'} → {end ? formatDate(end) : 'ongoing'}{' '}
+        {daysLeft !== null && (daysLeft < 0 ? <Badge tone="neutral">Ended {-daysLeft}d ago</Badge> : daysLeft <= 14 ? <Badge tone="amber">Ends in {daysLeft}d</Badge> : <Badge tone="green">{daysLeft}d left</Badge>)}
+      </p>
+      <div className="mt-2 flex flex-wrap gap-2">
+        <Button size="sm" variant="secondary" loading={extend.isPending} onClick={() => void go(addMonths(base, 1), 'Extended by 1 month')}>+1 month</Button>
+        <Button size="sm" variant="secondary" loading={extend.isPending} onClick={() => void go(addMonths(base, 3), 'Extended by 3 months')}>+3 months</Button>
+        <Button size="sm" variant="ghost" loading={extend.isPending} onClick={() => void go(null, 'Made ongoing')}>Make ongoing</Button>
+      </div>
+      <p className="mt-2 text-xs text-slate-500">Extending is recorded in the audit log. To end early, change the date above and save, or set their status to Completed in Access.</p>
+    </div>
   )
 }
 

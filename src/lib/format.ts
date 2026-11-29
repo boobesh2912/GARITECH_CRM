@@ -56,3 +56,9 @@ export function pct(numerator: number, denominator: number) {
 export function humanize(key: string) {
   return key.replace(/_/g, ' ').replace(/^\w/, (c) => c.toUpperCase())
 }
+
+/** "Morning" / "Afternoon" / "Evening" in the app timezone. */
+export function dayPart(now = new Date()): 'Morning' | 'Afternoon' | 'Evening' {
+  const h = Number(new Intl.DateTimeFormat('en-GB', { timeZone: APP_TZ, hour: '2-digit', hourCycle: 'h23' }).format(now))
+  return h < 12 ? 'Morning' : h < 17 ? 'Afternoon' : 'Evening'
+}

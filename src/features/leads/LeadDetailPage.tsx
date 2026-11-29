@@ -17,7 +17,7 @@ import { PageLoader } from '@/components/ui/Spinner'
 import { useToast } from '@/components/ui/Toast'
 import type { FollowUp, Lead } from '@/types/db'
 import { useArchiveLead, useAssignLead, useLead, useLeadTimeline } from './api'
-import { InterestBadge, StageBadge } from './ui'
+import { CallPriorityBadge, InterestBadge, StageBadge } from './ui'
 
 type TabKey = 'calls' | 'followups' | 'history' | 'tasks'
 
@@ -84,6 +84,7 @@ export function LeadDetailPage() {
         subtitle={(
           <span className="flex flex-wrap items-center gap-2">
             <StageBadge stageKey={lead.stage_key} />
+            <CallPriorityBadge priority={lead.call_priority} />
             <InterestBadge level={lead.interest_level} />
             {lead.do_not_contact && <Badge tone="red">Do not contact</Badge>}
             {lead.archived_at && <Badge tone="neutral">Archived</Badge>}
@@ -151,6 +152,10 @@ export function LeadDetailPage() {
                 { label: 'Address', value: lead.address ?? '—', full: true },
                 { label: 'City', value: lead.city ?? '—' },
                 { label: 'Service area', value: lead.service_area ?? '—' },
+                { label: 'Google rating', value: lead.rating != null ? `⭐ ${lead.rating.toFixed(1)}${lead.review_count != null ? ` (${lead.review_count} reviews)` : ''}` : '—' },
+                { label: 'Google Maps', value: <ExtLink href={lead.maps_url}>Open in Maps</ExtLink> },
+                { label: 'Call order', value: lead.call_order != null ? `#${lead.call_order}` : '—' },
+                { label: 'Sheet ID', value: lead.external_id ?? '—' },
               ]} />
             </div>
           </Card>

@@ -5,12 +5,16 @@ import { useAuth } from '@/features/auth/AuthProvider'
 import { cn } from '@/lib/cn'
 import { computeRange } from '@/lib/dates'
 import { errorMessage } from '@/lib/errors'
-import { pct } from '@/lib/format'
+import { dayPart, pct } from '@/lib/format'
 import { Card, CardHeader, EmptyState, ErrorState, PageHeader } from '@/components/ui/display'
 import { PageLoader } from '@/components/ui/Spinner'
 import type { DashboardMetrics } from '@/types/db'
 import { useDashboardMetrics } from './api'
 import { RangePicker } from './RangePicker'
+import { QuoteCard } from './QuoteCard'
+import { CheckInCard } from '@/features/attendance/CheckInCard'
+import { MoneySnapshot } from '@/features/money/MoneySnapshot'
+import { TeamBoard } from '@/features/board/TeamBoard'
 
 function rangeQuery(from: Date, to: Date) {
   return `from=${encodeURIComponent(from.toISOString())}&to=${encodeURIComponent(to.toISOString())}`
@@ -65,8 +69,8 @@ export function DashboardPage() {
   return (
     <div>
       <PageHeader
-        title={`Hello, ${firstName}`}
-        subtitle={scope === 'team' ? 'Team overview — every number links to the records behind it.' : 'Your work at a glance.'}
+        title={`${dayPart()}, ${firstName} 👋`}
+        subtitle={scope === 'team' ? 'Here’s how the team is doing. Tap any number to see what’s behind it.' : 'Your day, your numbers. Let’s go.'}
         actions={(
           <div className="flex flex-wrap gap-2">
             {teamView && (
@@ -83,6 +87,8 @@ export function DashboardPage() {
           </div>
         )}
       />
+      <div className="mb-5 grid gap-3 lg:grid-cols-2"><QuoteCard /><CheckInCard /></div>
+      <div className="mb-5 space-y-5"><MoneySnapshot /><TeamBoard /></div>
       {isLoading ? <PageLoader /> : error ? <Card><ErrorState message={errorMessage(error)} onRetry={() => void refetch()} /></Card> : m && (
         <div className={cn('space-y-5 transition-opacity', isFetching && 'opacity-70')}>
           <AttentionStrip m={m} hasSales={hasSales} scope={scope} />
@@ -182,7 +188,7 @@ function TeamTable({ m, rq }: { m: DashboardMetrics; rq: string }) {
     <Card>
       <CardHeader title="Team activity" subtitle="Calls are attributed to the person who made them; leads to the person who added them."
         action={<Link to="/reports" className="inline-flex items-center gap-1 text-sm font-medium text-navy-700 hover:underline">Full report <ArrowRight className="size-4" /></Link>} />
-      {!rows.length ? <EmptyState icon={<PhoneCall className="size-6" />} title="No sales activity in this period" description="Activity appears as calls and leads are logged." /> : (
+      {!rows.length ? <EmptyState icon={<PhoneCall className="size-6" />} title="Crickets… 🦗" description="No calls or new leads in this period. Go make some noise." /> : (
         <div className="overflow-x-auto">
           <table className="w-full min-w-[40rem] text-left text-sm">
             <thead className="border-b border-slate-200 text-xs text-slate-500 uppercase">

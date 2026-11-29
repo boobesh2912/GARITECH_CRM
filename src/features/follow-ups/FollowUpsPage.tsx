@@ -53,8 +53,8 @@ export function FollowUpsPage() {
         {isLoading ? <PageLoader /> : error ? <ErrorState message={errorMessage(error)} onRetry={() => void refetch()} /> :
           !data?.rows.length ? (
             <EmptyState icon={<CalendarCheck className="size-6" />}
-              title={view === 'overdue' ? 'Nothing overdue' : view === 'today' ? 'Nothing else due today' : view === 'upcoming' ? 'No upcoming follow-ups' : 'No closed follow-ups yet'}
-              description={view === 'overdue' ? 'You’re on top of your follow-ups.' : 'Follow-ups appear here when you schedule them from a lead or a call.'} />
+              title={view === 'overdue' ? 'Nothing overdue 🎉' : view === 'today' ? 'Nothing else due today' : view === 'upcoming' ? 'No upcoming follow-ups' : 'No closed follow-ups yet'}
+              description={view === 'overdue' ? 'Lowkey crushing it. You’re on top of every follow-up.' : 'Follow-ups appear here when you schedule them from a lead or a call.'} />
           ) : (
             <ul className="divide-y divide-slate-100">
               {data.rows.map((f) => {
