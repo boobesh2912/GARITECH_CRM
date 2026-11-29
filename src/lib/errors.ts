@@ -18,6 +18,8 @@ export function errorMessage(err: unknown): string {
   if (e.code === '23514') return 'Some values are not valid. Please check the form.'
   if (e.code === '23503') return 'A related record could not be found.'
   if (e.code === 'PGRST301' || /JWT expired/i.test(msg)) return 'Your session has expired. Please sign in again.'
+  if (/does not exist|schema cache|Could not find the .* column/i.test(msg) && /column|function|relation|table/i.test(msg))
+    return 'The database is missing the latest update. Run the newest SQL update from the setup guide in Supabase, then refresh this page.'
   if (/Failed to fetch|NetworkError|Load failed/i.test(msg)) return 'Network problem — check your connection and try again. Nothing was saved.'
   if (/Database error saving new user/i.test(msg)) return 'Registration was refused. Check that your invitation code is valid and matches your email.'
   if (/Invalid login credentials/i.test(msg)) return 'Incorrect email or password.'

@@ -4,7 +4,7 @@ import { cn } from '@/lib/cn'
 import { defaultFollowUpLocal, fromDateTimeLocal, toDateTimeLocal } from '@/lib/dates'
 import { errorMessage } from '@/lib/errors'
 import { telHref } from '@/lib/normalize'
-import { useLookups, useOutcomes, useStages } from '@/lib/queries'
+import { stageInChannel, useLookups, useOutcomes, useStages } from '@/lib/queries'
 import { Button } from '@/components/ui/Button'
 import { Dialog } from '@/components/ui/Dialog'
 import { Checkbox, Field, FormError, Input, Select, Textarea } from '@/components/ui/form'
@@ -42,7 +42,7 @@ function LogCallForm({ lead, canChangeStage, onDone }: { lead: Props['lead']; ca
   const logCall = useLogCall()
   const [clientRef] = useState(() => crypto.randomUUID())
   const channel = lead.channel ?? 'call'
-  const channelStages = (stages ?? []).filter((s) => s.channels.includes(channel))
+  const channelStages = (stages ?? []).filter((s) => stageInChannel(s, channel))
   const [outcome, setOutcome] = useState('')
   const [notes, setNotes] = useState('')
   const [nextAction, setNextAction] = useState('')

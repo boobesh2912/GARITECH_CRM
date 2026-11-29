@@ -8,7 +8,7 @@ import { LinkedInStats } from './LinkedInStats'
 import { errorMessage } from '@/lib/errors'
 import { formatDate, formatDateTime, formatRelative } from '@/lib/format'
 import { telHref } from '@/lib/normalize'
-import { labelOf, useDirectory, useLookups, useNameOf, useStages } from '@/lib/queries'
+import { labelOf, stageInChannel, useDirectory, useLookups, useNameOf, useStages } from '@/lib/queries'
 import { supabase } from '@/lib/supabase'
 import { Button, ButtonLink } from '@/components/ui/Button'
 import { Badge, Card, EmptyState, ErrorState, PageHeader, Pagination } from '@/components/ui/display'
@@ -90,7 +90,7 @@ export function LeadsPage({ channel }: { channel?: 'linkedin' } = {}) {
   const { data, isLoading, error, refetch, isFetching } = view === 'board' ? boardQ : listQ
   const moveStage = useMoveLeadStage()
   const { data: stages } = useStages()
-  const channelStages = (stages ?? []).filter((s) => !filters.channel || s.channels.includes(filters.channel))
+  const channelStages = (stages ?? []).filter((s) => !filters.channel || stageInChannel(s, filters.channel))
   const { data: sources } = useLookups('lead_source')
   const { data: industries } = useLookups('industry')
   const { data: directory } = useDirectory()

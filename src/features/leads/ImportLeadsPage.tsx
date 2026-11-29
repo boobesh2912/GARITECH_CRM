@@ -6,7 +6,7 @@ import { useAuth } from '@/features/auth/AuthProvider'
 import { parseCsv } from '@/lib/csv'
 import { errorMessage } from '@/lib/errors'
 import { normalizePhone } from '@/lib/normalize'
-import { useDirectory, useLookups, useStages } from '@/lib/queries'
+import { stageInChannel, useDirectory, useLookups, useStages } from '@/lib/queries'
 import { supabase } from '@/lib/supabase'
 import { Button, ButtonLink } from '@/components/ui/Button'
 import { Badge, Card, CardHeader, PageHeader } from '@/components/ui/display'
@@ -131,7 +131,7 @@ export function ImportLeadsPage() {
             source_id: matchLookup(sources, v.source) ?? (defaultSource || (channel === 'linkedin' ? linkedInSource : '') || null),
             requirement: v.requirement || null, notes: v.notes || null,
             owner_id: owner || null, created_by: profile!.id, import_batch_id: batch.id,
-            channel, stage_key: matchStage(v.stage, (stages ?? []).filter((x) => x.channels.includes(channel))) ?? defaultStage,
+            channel, stage_key: matchStage(v.stage, (stages ?? []).filter((x) => stageInChannel(x, channel))) ?? defaultStage,
             headline: v.headline || null, company: v.company || null,
             call_priority: parsePriority(v.priority), call_order: (() => { const n = parseCount(v.call_order, 99); return n && n > 0 ? n : null })(),
             rating: parseRating(v.rating), review_count: parseCount(v.review_count),
@@ -225,7 +225,7 @@ export function ImportLeadsPage() {
                 <Field label="Stage after import" hint={channel === 'linkedin' ? 'Where they start on the LinkedIn board.' : 'Ready to Call = they appear in the call queue.'}>
                   {(id, d) => (
                     <Select id={id} aria-describedby={d} value={defaultStage} onChange={(e) => setStageChoice(e.target.value)}>
-                      {(stages ?? []).filter((x) => x.channels.includes(channel)).map((x) => <option key={x.key} value={x.key}>{x.label}</option>)}
+                      {(stages ?? []).filter((x) => stageInChannel(x, channel)).map((x) => <option key={x.key} value={x.key}>{x.label}</option>)}
                     </Select>
                   )}
                 </Field>

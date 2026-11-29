@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { cn } from '@/lib/cn'
 import { fromDateTimeLocal } from '@/lib/dates'
 import { errorMessage } from '@/lib/errors'
-import { useStages } from '@/lib/queries'
+import { stageInChannel, useStages } from '@/lib/queries'
 import { Button } from '@/components/ui/Button'
 import { Dialog } from '@/components/ui/Dialog'
 import { Checkbox, Field, FormError, Input, Select, Textarea } from '@/components/ui/form'
@@ -51,7 +51,7 @@ function Form({ lead, canChangeStage, onDone }: { lead: Pick<Lead, 'id' | 'stage
   const [followTouched, setFollowTouched] = useState(false)
   const [followAt, setFollowAt] = useState(localDefault(3))
   const [error, setError] = useState<string | null>(null)
-  const channelStages = (stages ?? []).filter((s) => s.channels.includes('linkedin'))
+  const channelStages = (stages ?? []).filter((s) => stageInChannel(s, 'linkedin'))
 
   function pick(k: OutreachKind) {
     setKind(k)

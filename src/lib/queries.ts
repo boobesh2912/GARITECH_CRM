@@ -67,3 +67,8 @@ export function labelOf<T extends { key?: string; id?: string; label: string }>(
   if (!keyOrId) return '—'
   return list?.find((x) => x.key === keyOrId || x.id === keyOrId)?.label ?? '—'
 }
+
+/** Does this pipeline stage belong to the channel? Tolerates a database that hasn't had the LinkedIn update yet. */
+export function stageInChannel(stage: { channels?: string[] | null }, channel: 'call' | 'linkedin') {
+  return (stage.channels ?? ['call', 'linkedin']).includes(channel)
+}

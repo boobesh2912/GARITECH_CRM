@@ -9,6 +9,7 @@ import { PublicOnly, RequireActive, RequirePermission } from '@/features/auth/gu
 import { LoginPage } from '@/features/auth/LoginPage'
 import { env } from '@/lib/env'
 import { SetupRequired } from './SetupRequired'
+import { ErrorBoundary } from './ErrorBoundary'
 import { NotFound } from './NotFound'
 
 const RegisterPage = lazy(() => import('@/features/auth/RegisterPage').then((m) => ({ default: m.RegisterPage })))
@@ -46,6 +47,7 @@ const S = ({ children }: { children: ReactNode }) => <Suspense fallback={<PageLo
 export function App() {
   if (!env.isConfigured) return <SetupRequired />
   return (
+    <ErrorBoundary>
     <QueryClientProvider client={queryClient}>
       <ToastProvider>
         <AuthProvider>
@@ -91,5 +93,6 @@ export function App() {
         </AuthProvider>
       </ToastProvider>
     </QueryClientProvider>
+    </ErrorBoundary>
   )
 }
