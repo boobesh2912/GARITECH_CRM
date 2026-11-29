@@ -12,6 +12,7 @@
     "test": "vitest run --project unit",
     "test:db": "vitest run --project db",
     "db:local": "bash scripts/local-db.sh",
+    "build:setup-sql": "bash scripts/build-setup-sql.sh",
     "test:ui": "node tests/ui/smoke.cjs",
     "check": "npm run typecheck && npm run lint && npm test && npm run build"
   },
