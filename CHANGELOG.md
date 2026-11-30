@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.0 — 2026-11-30
+- Single idempotent `supabase/setup_latest.sql` + `migration_checks.tsv`; database version check + banner; error boundary.
+- Migration 0010: co-founder role, role default departments, extra-access grants & requests, Founder Radar,
+  daily goal/streak, team wins, app settings (targets).
+- UI: Founder Radar, access request/approval screens, new-role dialog, targets, goal rings, wins feed, confetti, motion polish.
+
 ## 0.3.0 — 2026-11-30
 - LinkedIn outreach channel: migration 0009 (channel, LinkedIn stages, outreach activities, metrics, URL duplicate matching),
   LinkedIn board/list page, quick Add prospect, Log LinkedIn activity, importer upgrades (priority/rating/maps/stage/channel).

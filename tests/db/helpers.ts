@@ -84,6 +84,7 @@ export interface Team {
   salesB: string
   content: string
   pending: string
+  cofounder: string
 }
 
 /** Creates a founder (via SQL-editor bootstrap) and invited, activated staff. */
@@ -115,5 +116,6 @@ export async function createTeam(): Promise<Team> {
     salesB: await invite('sales_intern', 'Sales B'),
     content: await invite('content_intern', 'Content Test'),
     pending: await invite('sales_intern', 'Pending Intern', false),
+    cofounder: await invite('cofounder', 'Co Founder'),
   }
 }

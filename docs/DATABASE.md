@@ -15,6 +15,7 @@ PostgreSQL on Supabase. Migrations in `supabase/migrations/` (apply in filename 
 | `…0007_finance_board` | `finance_entries` (+ `add_/archive_finance_entry`, `finance_overview`); `announcements` (+ `post_/archive_announcement`) |
 | `…0008_attendance` | `attendance_sessions` (one open per person), `check_in`, `check_out`, `force_check_out`, `attendance_summary` |
 | `…0009_linkedin` | `leads.channel/headline/company/linkedin_normalized`; `pipeline_stages.channels` + 5 LinkedIn stages; `outreach_activities`, `log_outreach`, `linkedin_metrics`; URL-aware `find_lead_duplicates` |
+| `…0010_access_radar_engage` | `schema_version()`; `roles.default_department` + co-founder role; `user_permissions`, `access_requests` and grant/request/decide RPCs (`has_permission` now honours unexpired grants); `app_settings`; `my_daily_progress`, `team_wins`, `founder_radar` |
 
 ## Key RPCs (all re-check permissions)
 | Function | Purpose |

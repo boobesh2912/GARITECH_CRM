@@ -1,4 +1,6 @@
-# Deploy Gari Tech HQ — step by step (no coding needed)
+# Deploy Gari Tech HQ — first-time setup (no coding needed)
+
+> Already set up? Skip this and read **[START_HERE.md](START_HERE.md)** instead.
 
 You need: a web browser, your GitHub login, ~30 minutes. Cost: ₹0.
 Screens on Supabase/Vercel get redesigned now and then, so a button may be named slightly differently — the idea is the same.
@@ -18,7 +20,7 @@ You will do 4 things: **A.** make the database (Supabase) → **B.** copy 2 keys
    1. In the **left sidebar** click **SQL Editor** (icon looks like `>_`).
    2. Click **New query** (top-left of the editor area).
    3. In a new browser tab open this file and copy everything in it:
-      `https://github.com/boobesh2912/garitech_crm/blob/claude/laughing-mayer-hwzbv2/supabase/setup_all.sql`
+      `https://github.com/boobesh2912/garitech_crm/blob/main/supabase/setup_latest.sql`
       → click the **Copy raw file** button (two overlapping squares, top-right of the file view). If you can't see it: click **Raw**, press **Ctrl+A** then **Ctrl+C** (Mac: **Cmd+A**, **Cmd+C**).
    4. Back in Supabase, click inside the empty query box, press **Ctrl+V** (paste).
    5. Click the green **Run** button (bottom-right of the editor, or press **Ctrl+Enter**).
@@ -63,49 +65,9 @@ You will do 4 things: **A.** make the database (Supabase) → **B.** copy 2 keys
 3. Open your Vercel address + `/register` → paste the code → **Continue** → fill name, the **same email**, a password → **Create account**.
 4. Check your inbox for the confirmation email (if you turned on Confirm email) → click the link → go to the app → **Sign in**. You land on the dashboard as Founder. 🎉
 
-## UPDATE (30 Nov) — new features + your leads (you already did A–D)
+## UPDATES AFTER THE FIRST SETUP
 
-You only do **two pastes in Supabase** and then everything else happens inside the app (no more SQL).
-
-### Step 1 — Update the database (ONE of these two, never both)
-Where: Supabase → left sidebar **SQL Editor** (the `>_` icon) → **New query**.
-How to copy a file from GitHub: open the link → click **Raw** (top-right of the file) → press **Ctrl+A** (select all) → **Ctrl+C** (copy) → click inside the empty Supabase query box → **Ctrl+V** (paste) → green **Run** button. (Mac: Cmd instead of Ctrl.)
-
-| Your situation | Paste this file |
-|---|---|
-| **You have NOT pasted any update since the first setup** (most likely) | `https://github.com/boobesh2912/garitech_crm/blob/main/supabase/update_after_0005.sql` |
-| You already pasted `update_after_0005.sql` earlier | `https://github.com/boobesh2912/garitech_crm/blob/main/supabase/update_only_0009_linkedin.sql` |
-
-Not sure? Try the first one. If Supabase shows a red error mentioning "already exists", you had already done it — then use the second one instead. A red error never breaks anything; it just stops.
-Success looks like "Success. No rows returned" (the first file also shows `expense 15000 / investment 10000 / return 3000` at the bottom).
-
-### Step 2 — Let the app update
-Vercel redeploys by itself (~1 minute). Open your app and press **Ctrl+Shift+R**. You should see **LinkedIn**, **Check-ins** and **Money** in the left menu.
-
-### Step 3 — Import your calling leads (inside the app, no SQL)
-1. **Get the file.** In our chat I attached **`leads_clean.csv`**. Click the file card in the chat and **download** it (it goes to your computer's **Downloads** folder). You do not need to open it or edit it.
-2. In the app: **Sales CRM → Import** (top-right button).
-3. Click the big dashed box → pick **leads_clean.csv** from Downloads.
-4. **Map columns** step: the app matches every column automatically (Business, Phone, Priority, Rating, Google Maps…). Just glance that nothing says "Not imported" for important ones.
-5. Leave **Stage after import = Ready to Call**. **Owner = Unassigned** (pick it in the dropdown; you assign later).
-6. Click **Check rows & duplicates** → you'll see the 211 rows with green "New" badges.
-7. Keep **"Import a 10-row sample first"** ticked → **Import 10 leads**. Open Sales CRM, check they look right. Then repeat the import with the box **un**ticked; the 10 already imported show as duplicates and are skipped automatically.
-
-(The older `leads_import.sql` file I sent is the *alternative* way — ignore it unless the app import fails.)
-
-### Step 4 — Import your LinkedIn people
-1. In our chat download **`linkedin_prospects.csv`** (298 people — your 374-row LinkedIn log merged into one row per person, with their full history in the notes and the stage they reached).
-2. App: **LinkedIn** (left menu) → **Import** → choose the file. Columns match automatically (Name, Headline, Source, Stage, Priority, Notes).
-3. Leave **Owner = Unassigned** or pick yourself → **Check rows** → sample of 10 first → then the rest.
-
-### How the interns use LinkedIn (Sales Navigator)
-1. Intern finds a good prospect in LinkedIn Sales Navigator.
-2. In Gari Tech HQ: **LinkedIn → Add prospect** → paste the profile link, name, headline, company, a note on why they fit → **Save & add next** (fast for batches). If the person is already saved, a yellow duplicate warning shows (matched by profile link).
-3. They work each person across the board: **Found → Request sent → Connected → Messaged → Replied → Interested → Qualified → Meeting booked → Proposal → Negotiation → Won**. On a prospect's page: **Log LinkedIn activity** (sent request / accepted / sent message / replied / booked a call…). It moves the stage and can set a **follow-up reminder** automatically (e.g. "check if accepted" in 4 days).
-4. Not ready to buy? Move to **Nurture** and keep following up; everything (notes, messages, reminders) stays on the person's page.
-5. When they're interested, assign the lead to the founder (Assign button) to close.
-Numbers (requests sent, accepted, messages, replies, calls booked) are on the LinkedIn page for each intern and the team.
-> Add people by hand — please don't use scraping bots; LinkedIn bans accounts for that.
+**See [START_HERE.md](START_HERE.md).** There is now only ONE SQL file for everything — `supabase/setup_latest.sql` — and it is safe to run any number of times.
 
 ## E. Add your interns (when they join)
 

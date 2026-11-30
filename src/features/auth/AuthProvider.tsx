@@ -65,7 +65,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // Defer to avoid calling Supabase inside the auth callback (supabase-js guidance).
       setTimeout(() => { if (active) void hydrate(s) }, 0)
     })
-    return () => { active = false; sub.subscription.unsubscribe() }
+    const onVisible = () => { if (document.visibilityState === 'visible') supabase.auth.getSession().then(({ data }) => { if (active && data.session) void hydrate(data.session) }) }
+    document.addEventListener('visibilitychange', onVisible)
+    const timer = setInterval(onVisible, 5 * 60_000)
+    return () => { active = false; sub.subscription.unsubscribe(); document.removeEventListener('visibilitychange', onVisible); clearInterval(timer) }
   }, [hydrate, qc])
 
   const value = useMemo<AuthState>(() => ({

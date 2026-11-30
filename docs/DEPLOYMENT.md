@@ -1,6 +1,6 @@
 # Deployment
 
-> **New to this? Use [DEPLOY_STEP_BY_STEP.md](DEPLOY_STEP_BY_STEP.md)** — click-by-click, no CLI. The one-paste SQL file is `supabase/setup_all.sql` (regenerate with `bash scripts/build-setup-sql.sh` after adding a migration).
+> **New to this? Use [START_HERE.md](START_HERE.md)** — click-by-click, no CLI. The ONE paste-ready SQL file is `supabase/setup_latest.sql`: idempotent, skips what's already applied, ends with a version check. Regenerate with `bash scripts/build-setup-sql.sh` after adding a migration (and add a check line to `supabase/migration_checks.tsv`; bump `EXPECTED_SCHEMA_VERSION` in `src/lib/schema.ts`).
 
 Target cost: ₹0 (Supabase free tier + Vercel Hobby). Free-tier limits change; check usage monthly.
 

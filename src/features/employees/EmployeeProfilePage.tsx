@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react'
 import { useParams } from 'react-router-dom'
+import { ExtraAccessCard } from '@/features/access/ExtraAccessCard'
 import { useLookups } from '@/lib/queries'
 import { FileText, Lock, Upload } from 'lucide-react'
 import { useAuth } from '@/features/auth/AuthProvider'
@@ -42,6 +43,7 @@ export function EmployeeProfilePage() {
       <div className="grid gap-5 lg:grid-cols-2">
         <WorkInfoCard profile={p} canEdit={can('employees.manage') && !targetIsFounder} />
         {can('employees.manage') && !isSelf && !targetIsFounder && <AccessCard profile={p} canChangeRole={isFounder} />}
+        {can('access.manage') && !isSelf && !targetIsFounder && <ExtraAccessCard profile={p} />}
         {canPrivate && (priv.isLoading ? <Card className="p-6"><PageLoader /></Card> : priv.error ? <ErrorState message={errorMessage(priv.error)} /> : priv.data && (
           <>
             <DetailsCard profileId={p.id} details={priv.data.details} />

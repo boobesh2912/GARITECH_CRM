@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Phone } from 'lucide-react'
 import { cn } from '@/lib/cn'
+import { celebrate } from '@/lib/celebrate'
 import { defaultFollowUpLocal, fromDateTimeLocal, toDateTimeLocal } from '@/lib/dates'
 import { errorMessage } from '@/lib/errors'
 import { telHref } from '@/lib/normalize'
@@ -81,7 +82,8 @@ function LogCallForm({ lead, canChangeStage, onDone }: { lead: Props['lead']; ca
         newStage: canChangeStage && stage !== lead.stage_key ? stage : null,
         followUpAt: followIso, clientRef,
       })
-      toast.success(wantFollowUp ? 'Call logged and follow-up scheduled' : 'Call logged')
+      if (['interested', 'meeting_booked', 'requested_pricing', 'requested_portfolio'].includes(outcome)) { celebrate(); toast.success(outcome === 'meeting_booked' ? 'Meeting booked! 🎉 Nice one.' : 'They’re interested! 🔥 Call logged.') }
+      else toast.success(wantFollowUp ? 'Call logged and follow-up scheduled' : 'Call logged')
       onDone()
     } catch (e) {
       setError(errorMessage(e))

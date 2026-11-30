@@ -1,0 +1,10 @@
+20261126000001_foundation.sql	to_regclass('public.profiles') is not null
+20261126000002_roles_seed.sql	exists (select 1 from public.permissions where key = 'leads.view')
+20261126000003_sales.sql	to_regclass('public.leads') is not null
+20261126000004_tasks.sql	to_regclass('public.tasks') is not null
+20261126000005_analytics_storage.sql	to_regprocedure('public.dashboard_metrics(timestamptz,timestamptz,uuid,text)') is not null
+20261129000006_people_leads.sql	exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'leads' and column_name = 'call_priority')
+20261129000007_finance_board.sql	to_regclass('public.finance_entries') is not null
+20261129000008_attendance.sql	to_regclass('public.attendance_sessions') is not null
+20261130000009_linkedin.sql	exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'leads' and column_name = 'channel')
+20261201000010_access_radar_engage.sql	to_regprocedure('public.schema_version()') is not null

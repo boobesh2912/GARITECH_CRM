@@ -11,6 +11,10 @@ import { Field, FormError, Input } from '@/components/ui/form'
 import { useToast } from '@/components/ui/Toast'
 import type { PermissionRow } from '@/types/db'
 import { ProfileEditor } from './ProfileEditor'
+import { RequestAccessDialog } from '@/features/access/RequestAccessDialog'
+import { useMyAccessRequests, useWithdrawAccessRequest } from '@/features/access/api'
+import { formatRelative } from '@/lib/format'
+import { Badge } from '@/components/ui/display'
 
 const CATEGORY_TITLES: Record<string, string> = {
   Sales: 'Leads & calls', Tasks: 'Tasks', People: 'People', Dashboard: 'Dashboard', Reports: 'Reports',
@@ -20,6 +24,9 @@ const CATEGORY_TITLES: Record<string, string> = {
 export function MyProfilePage() {
   const { profile, permissions, refresh, signOut, isFounder } = useAuth()
   const toast = useToast()
+  const [askOpen, setAskOpen] = useState(false)
+  const myRequests = useMyAccessRequests(profile!.id)
+  const withdraw = useWithdrawAccessRequest()
   const [password, setPassword] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -62,6 +69,23 @@ export function MyProfilePage() {
           ))}
           {!categories.length && <p className="text-sm text-slate-500">Nothing yet — you can still see your own tasks and profile.</p>}
         </div>
+      </Card>
+      <Card>
+        <CardHeader title="Need more access?" subtitle="Ask the founder to unlock something for your work — for a day, a week, or longer."
+          action={!isFounder ? <Button size="sm" variant="dark" onClick={() => setAskOpen(true)}>Ask for access</Button> : undefined} />
+        {myRequests.data?.length ? (
+          <ul className="divide-y divide-slate-100">
+            {myRequests.data.map((r) => (
+              <li key={r.id} className="flex flex-wrap items-center justify-between gap-2 px-5 py-3 text-sm">
+                <span className="min-w-0"><span className="text-navy-950">{r.permission_keys.map((k) => perms.data?.find((p) => p.key === k)?.description ?? k).join(' · ')}</span>
+                  <span className="block text-xs text-slate-500">{formatRelative(r.created_at)}{r.decision_note ? ` — “${r.decision_note}”` : ''}</span></span>
+                <span className="flex items-center gap-2"><Badge tone={r.status === 'approved' ? 'green' : r.status === 'pending' ? 'amber' : 'neutral'}>{r.status}</Badge>
+                  {r.status === 'pending' && <Button size="sm" variant="ghost" onClick={() => void withdraw.mutateAsync(r.id).catch((e) => toast.error(errorMessage(e)))}>Withdraw</Button>}</span>
+              </li>
+            ))}
+          </ul>
+        ) : <p className="px-5 py-4 text-sm text-slate-500">No requests yet.</p>}
+        <RequestAccessDialog open={askOpen} onClose={() => setAskOpen(false)} />
       </Card>
       <Card>
         <CardHeader title="Change password" />

@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom'
 import { Ban, CheckCircle2, ExternalLink, Paperclip, Play, Send, ShieldAlert, Undo2 } from 'lucide-react'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { isPast } from '@/lib/dates'
+import { celebrate } from '@/lib/celebrate'
 import { errorMessage } from '@/lib/errors'
 import { formatDateTime, formatRelative } from '@/lib/format'
 import { useNameOf } from '@/lib/queries'
@@ -63,7 +64,7 @@ export function TaskDetailPage() {
     submit: { title: t.requires_review ? 'Submit for review' : 'Mark complete', label: 'What did you deliver?', required: false, button: t.requires_review ? 'Submit' : 'Complete',
       go: () => action.mutateAsync({ kind: 'submit', note, url }), ok: t.requires_review ? 'Submitted for review' : 'Task completed' },
     approve: { title: 'Approve work', label: 'Feedback (optional)', required: false, button: 'Approve',
-      go: () => action.mutateAsync({ kind: 'review', approve: true, notes: note }), ok: 'Work approved' },
+      go: () => action.mutateAsync({ kind: 'review', approve: true, notes: note }).then((r) => { celebrate(30); return r }), ok: 'Work approved' },
     revise: { title: 'Request revision', label: 'What needs to change?', required: true, button: 'Request revision',
       go: () => action.mutateAsync({ kind: 'review', approve: false, notes: note }), ok: 'Revision requested' },
     block: { title: 'Mark as blocked', label: 'What is blocking this?', required: true, button: 'Mark blocked', danger: true,

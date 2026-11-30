@@ -42,7 +42,7 @@ export function CheckInCard() {
   }
 
   return (
-    <Card className={s ? 'bg-gradient-to-br from-emerald-50 to-white ring-emerald-200' : undefined}>
+    <Card className={s ? 'bg-linear-to-br from-emerald-50 to-white ring-emerald-200' : undefined}>
       <div className="flex flex-wrap items-center gap-3 p-4">
         <span className={`flex size-10 shrink-0 items-center justify-center rounded-xl ${s ? 'bg-emerald-600 text-white' : 'bg-navy-50 text-navy-700'}`}><Timer className="size-5" aria-hidden /></span>
         <div className="min-w-0 flex-1">

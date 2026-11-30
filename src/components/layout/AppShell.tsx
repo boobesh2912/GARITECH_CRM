@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import {
   BarChart3, Bell, CalendarClock, CheckSquare, LayoutDashboard, LogOut, Menu, Settings, Users, Contact, X, UserCircle,
-  WifiOff, Timer, Wallet, Network,
+  WifiOff, Timer, Wallet, Network, Radar,
 } from 'lucide-react'
 import { useQuery } from '@tanstack/react-query'
 import { cn } from '@/lib/cn'
@@ -11,11 +11,13 @@ import { useAuth } from '@/features/auth/AuthProvider'
 import type { Permission } from '@/types/db'
 import { Avatar } from '@/components/ui/display'
 import { Wordmark } from './Wordmark'
+import { DbVersionBanner } from './DbVersionBanner'
 
-interface NavItem { to: string; label: string; icon: typeof LayoutDashboard; perm?: Permission[]; mobile?: boolean; end?: boolean }
+interface NavItem { to: string; label: string; icon: typeof LayoutDashboard; perm?: Permission[]; mobile?: boolean; end?: boolean; gold?: boolean }
 
 const NAV: NavItem[] = [
   { to: '/', label: 'Overview', icon: LayoutDashboard, mobile: true, end: true },
+  { to: '/radar', label: 'Founder Radar', icon: Radar, perm: ['radar.view'], gold: true },
   { to: '/leads', label: 'Sales CRM', icon: Contact, perm: ['leads.view'], mobile: true },
   { to: '/linkedin', label: 'LinkedIn', icon: Network, perm: ['leads.view'] },
   { to: '/follow-ups', label: 'Follow-ups', icon: CalendarClock, perm: ['leads.view'], mobile: true },
@@ -71,9 +73,9 @@ export function AppShell() {
         <NavLink key={n.to} to={n.to} end={n.end}
           className={({ isActive }) => cn(
             'flex h-10 items-center gap-3 rounded-lg px-3 text-sm font-medium transition-colors',
-            isActive ? 'bg-brand-400 text-navy-950' : 'text-navy-100 hover:bg-white/10 hover:text-white',
+            isActive ? 'bg-brand-400 text-navy-950' : n.gold ? 'text-brand-200 hover:bg-brand-400/15 hover:text-brand-100' : 'text-navy-100 hover:bg-white/10 hover:text-white',
           )}>
-          <n.icon className="size-[18px]" aria-hidden /> {n.label}
+          <n.icon className="size-[18px]" aria-hidden /> {n.label}{n.gold && <span className="ml-auto rounded bg-brand-400/20 px-1.5 text-[10px] font-semibold tracking-wide text-brand-200 uppercase">Boss</span>}
         </NavLink>
       ))}
     </nav>
@@ -124,6 +126,7 @@ export function AppShell() {
         </div>
       )}
 
+      <DbVersionBanner />
       {/* Top bar */}
       <header className="sticky top-0 z-20 flex h-14 items-center justify-between gap-3 border-b border-slate-200 bg-white/90 px-4 backdrop-blur lg:h-16 lg:px-8">
         <div className="flex items-center gap-2 lg:hidden">
@@ -153,7 +156,7 @@ export function AppShell() {
         </div>
       </header>
 
-      <main id="main" className="mx-auto max-w-7xl px-4 pt-5 pb-28 sm:px-6 lg:px-8 lg:pt-8 lg:pb-12">
+      <main id="main" key={location.pathname} className="page-enter mx-auto max-w-7xl px-4 pt-5 pb-28 sm:px-6 lg:px-8 lg:pt-8 lg:pb-12">
         <Outlet />
       </main>
 

@@ -9,12 +9,13 @@ import { unwrap, useLookups, useNameOf } from '@/lib/queries'
 import { supabase } from '@/lib/supabase'
 import { Button } from '@/components/ui/Button'
 import { Badge, Card, CardHeader, EmptyState, ErrorState, PageHeader, Pagination, Tabs } from '@/components/ui/display'
-import { Checkbox, Input, Select } from '@/components/ui/form'
+import { Checkbox, Field, FormError, Input, Select } from '@/components/ui/form'
+import { Dialog } from '@/components/ui/Dialog'
 import { PageLoader } from '@/components/ui/Spinner'
 import { useToast } from '@/components/ui/Toast'
 import type { AuditLog, LookupKind, PermissionRow } from '@/types/db'
 
-type Section = 'lists' | 'roles' | 'audit'
+type Section = 'lists' | 'roles' | 'targets' | 'audit'
 const KINDS: Array<{ kind: LookupKind; label: string }> = [
   { kind: 'lead_source', label: 'Lead sources' }, { kind: 'industry', label: 'Industries' }, { kind: 'service', label: 'Services' },
   { kind: 'department', label: 'Departments' }, { kind: 'rejection_reason', label: 'Rejection reasons' }, { kind: 'lost_reason', label: 'Lost reasons' },
@@ -25,6 +26,7 @@ export function SettingsPage() {
   const items: Array<{ value: Section; label: string }> = []
   if (can('settings.manage')) items.push({ value: 'lists', label: 'Lists' })
   if (isFounder) items.push({ value: 'roles', label: 'Roles & permissions' })
+  if (isFounder) items.push({ value: 'targets', label: 'Daily targets' })
   if (can('audit.view')) items.push({ value: 'audit', label: 'Audit log' })
   const [section, setSection] = useState<Section>(items[0]?.value ?? 'lists')
   return (
@@ -33,6 +35,7 @@ export function SettingsPage() {
       <Tabs className="mb-4" value={section} onChange={setSection} items={items} />
       {section === 'lists' && can('settings.manage') && <ListsSection />}
       {section === 'roles' && isFounder && <RolesSection />}
+      {section === 'targets' && isFounder && <TargetsSection />}
       {section === 'audit' && can('audit.view') && <AuditSection />}
     </div>
   )
@@ -85,6 +88,8 @@ function RolesSection() {
   const qc = useQueryClient()
   const toast = useToast()
   const { data: roles } = useRoles()
+  const { data: departments } = useLookups('department')
+  const [newRoleOpen, setNewRoleOpen] = useState(false)
   const perms = useQuery({ queryKey: ['permissions'], queryFn: async () => unwrap(await supabase.from('permissions').select('*').order('category').order('key')) as PermissionRow[] })
   const rp = useQuery({ queryKey: ['role_permissions'], queryFn: async () => unwrap(await supabase.from('role_permissions').select('*')) as Array<{ role_id: string; permission_key: string }> })
   const [roleId, setRoleId] = useState('')
@@ -100,6 +105,7 @@ function RolesSection() {
     onError: (e) => toast.error(errorMessage(e)),
   })
   if (perms.isLoading || rp.isLoading) return <PageLoader />
+  const newRoleDialog = newRoleOpen ? <NewRoleDialog onClose={() => setNewRoleOpen(false)} onCreated={(id) => { setRoleId(id); void qc.invalidateQueries({ queryKey: ['roles'] }) }} /> : null
   if (perms.error) return <ErrorState message={errorMessage(perms.error)} />
   const categories = [...new Set(perms.data?.map((p) => p.category))]
   const toggle = (k: string) => { const s = new Set(selected); if (s.has(k)) s.delete(k); else s.add(k); setDraft(s); setDraftFor(current) }
@@ -113,6 +119,18 @@ function RolesSection() {
           {editable.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
         </Select>
         <p className="mt-2 text-xs text-slate-500">{editable.find((r) => r.id === current)?.description}</p>
+        <div className="mt-3 flex flex-wrap items-end gap-2">
+          <Field label="Default department for this role" hint="Pre-filled when you invite someone to this role. You can still change it per person." className="min-w-56">
+            {(id, d) => (
+              <Select id={id} aria-describedby={d} value={editable.find((r) => r.id === current)?.default_department ?? ''}
+                onChange={(e) => void supabase.rpc('set_role_default_department', { p_role_id: current, p_department: e.target.value }).then(({ error }) => { if (error) toast.error(errorMessage(error)); else { toast.success('Saved'); void qc.invalidateQueries({ queryKey: ['roles'] }) } })}>
+                <option value="">— None —</option>
+                {departments?.map((x) => <option key={x.id} value={x.label}>{x.label}</option>)}
+              </Select>
+            )}
+          </Field>
+          <Button size="sm" variant="secondary" onClick={() => setNewRoleOpen(true)}><Plus className="size-4" /> New role</Button>
+        </div>
       </div>
       <div className="grid gap-5 p-4 sm:grid-cols-2">
         {categories.map((c) => (
@@ -127,6 +145,61 @@ function RolesSection() {
           </fieldset>
         ))}
       </div>
+      {newRoleDialog}
+    </Card>
+  )
+}
+
+function NewRoleDialog({ onClose, onCreated }: { onClose: () => void; onCreated: (id: string) => void }) {
+  const toast = useToast()
+  const [name, setName] = useState('')
+  const [description, setDescription] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  async function create() {
+    const key = name.trim().toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '')
+    if (name.trim().length < 2 || !/^[a-z][a-z0-9_]{1,40}$/.test(key)) return setError('Give the role a name, e.g. “Video Editor”.')
+    setBusy(true)
+    const { data, error } = await supabase.rpc('create_role', { p_key: key, p_name: name.trim(), p_description: description.trim() || null })
+    setBusy(false)
+    if (error) return setError(errorMessage(error))
+    toast.success('Role created — now tick what it can do'); onCreated(data as string); onClose()
+  }
+  return (
+    <Dialog open onClose={onClose} size="sm" title="New role" description="Start with nothing, then tick what this role can do."
+      footer={<><Button variant="secondary" onClick={onClose}>Cancel</Button><Button variant="dark" loading={busy} onClick={() => void create()}>Create role</Button></>}>
+      <div className="space-y-4">
+        <FormError message={error} />
+        <Field label="Role name" required>{(id) => <Input id={id} autoFocus value={name} onChange={(e) => setName(e.target.value)} placeholder="Video Editor" />}</Field>
+        <Field label="What is it for? (optional)">{(id) => <Input id={id} value={description} onChange={(e) => setDescription(e.target.value)} />}</Field>
+      </div>
+    </Dialog>
+  )
+}
+
+function TargetsSection() {
+  const qc = useQueryClient()
+  const toast = useToast()
+  const q = useQuery({ queryKey: ['app_settings'], queryFn: async () => unwrap(await supabase.from('app_settings').select('key, value')) as Array<{ key: string; value: number }> })
+  const [calls, setCalls] = useState<string | null>(null)
+  const [outreach, setOutreach] = useState<string | null>(null)
+  const cur = (k: string) => String(q.data?.find((x) => x.key === k)?.value ?? '')
+  const save = useMutation({
+    mutationFn: async () => {
+      if (calls !== null) unwrap(await supabase.rpc('set_setting', { p_key: 'daily_call_goal', p_value: Number(calls) }))
+      if (outreach !== null) unwrap(await supabase.rpc('set_setting', { p_key: 'daily_outreach_goal', p_value: Number(outreach) }))
+    },
+    onSuccess: () => { setCalls(null); setOutreach(null); void qc.invalidateQueries({ queryKey: ['app_settings'] }); void qc.invalidateQueries({ queryKey: ['engage'] }); toast.success('Targets saved') },
+    onError: (e) => toast.error(errorMessage(e)),
+  })
+  return (
+    <Card>
+      <CardHeader title="Daily targets 🎯" subtitle="Shown to the team as a progress ring. Your SOP says 25 dials a day — change anything once you see real numbers." />
+      <div className="grid gap-4 p-4 sm:grid-cols-2 sm:p-5">
+        <Field label="Calls per day (per person)">{(id) => <Input id={id} inputMode="numeric" value={calls ?? cur('daily_call_goal')} onChange={(e) => setCalls(e.target.value)} />}</Field>
+        <Field label="LinkedIn touches per day (requests + messages)">{(id) => <Input id={id} inputMode="numeric" value={outreach ?? cur('daily_outreach_goal')} onChange={(e) => setOutreach(e.target.value)} />}</Field>
+      </div>
+      <div className="border-t border-slate-100 px-4 py-3"><Button variant="dark" loading={save.isPending} disabled={calls === null && outreach === null} onClick={() => save.mutate()}>Save targets</Button></div>
     </Card>
   )
 }

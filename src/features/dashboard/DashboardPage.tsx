@@ -14,6 +14,10 @@ import { RangePicker } from './RangePicker'
 import { QuoteCard } from './QuoteCard'
 import { CheckInCard } from '@/features/attendance/CheckInCard'
 import { MoneySnapshot } from '@/features/money/MoneySnapshot'
+import { RadarTeaser } from '@/features/radar/RadarTeaser'
+import { MyProgressCard } from '@/features/engage/MyProgressCard'
+import { WinsFeed } from '@/features/engage/WinsFeed'
+import { CountUp } from '@/components/ui/CountUp'
 import { TeamBoard } from '@/features/board/TeamBoard'
 
 function rangeQuery(from: Date, to: Date) {
@@ -24,9 +28,9 @@ function Metric({ label, value, hint, to, tone = 'default' }: { label: string; v
   const body = (
     <div className={cn('h-full rounded-xl p-4 ring-1 transition-colors',
       tone === 'alert' ? 'bg-red-50 ring-red-200' : tone === 'brand' ? 'bg-navy-950 text-white ring-navy-950' : 'bg-white ring-slate-200/80 shadow-sm',
-      to && 'hover:ring-navy-300')}>
+      to && 'lift hover:ring-navy-300')}>
       <p className={cn('text-xs font-medium', tone === 'brand' ? 'text-navy-200' : tone === 'alert' ? 'text-red-800' : 'text-slate-500')}>{label}</p>
-      <p className={cn('mt-1 text-2xl font-semibold tabular-nums', tone === 'brand' ? 'text-brand-300' : tone === 'alert' ? 'text-red-800' : 'text-navy-950')}>{value}</p>
+      <p className={cn('mt-1 text-2xl font-semibold tabular-nums', tone === 'brand' ? 'text-brand-300' : tone === 'alert' ? 'text-red-800' : 'text-navy-950')}>{typeof value === 'number' ? <CountUp value={value} /> : value}</p>
       {hint && <p className={cn('mt-1 text-xs', tone === 'brand' ? 'text-navy-200' : 'text-slate-500')}>{hint}</p>}
     </div>
   )
@@ -87,8 +91,11 @@ export function DashboardPage() {
           </div>
         )}
       />
+      <RadarTeaser />
       <div className="mb-5 grid gap-3 lg:grid-cols-2"><QuoteCard /><CheckInCard /></div>
-      <div className="mb-5 space-y-5"><MoneySnapshot /><TeamBoard /></div>
+      <div className="mb-5"><MyProgressCard /></div>
+      <div className="mb-5 grid gap-5 lg:grid-cols-2"><WinsFeed /><TeamBoard /></div>
+      <div className="mb-5"><MoneySnapshot /></div>
       {isLoading ? <PageLoader /> : error ? <Card><ErrorState message={errorMessage(error)} onRetry={() => void refetch()} /></Card> : m && (
         <div className={cn('space-y-5 transition-opacity', isFetching && 'opacity-70')}>
           <AttentionStrip m={m} hasSales={hasSales} scope={scope} />

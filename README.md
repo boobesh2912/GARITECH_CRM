@@ -14,7 +14,7 @@ cp .env.example .env.local   # fill in VITE_SUPABASE_URL and VITE_SUPABASE_ANON_
 npm run dev
 ```
 
-Full backend setup (migrations, founder bootstrap, auth settings, Vercel): [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md).
+**Not a developer? Start with [`docs/START_HERE.md`](docs/START_HERE.md).** Full backend setup (founder bootstrap, auth settings, Vercel): [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md).
 
 ## Checks
 
@@ -28,6 +28,7 @@ npm run test:db        # RLS & workflow tests as founder / manager / sales inter
 
 | File | Contents |
 | --- | --- |
+| [docs/START_HERE.md](docs/START_HERE.md) | Beginner step-by-step: update DB, import leads, onboard team |
 | [docs/PRD.md](docs/PRD.md) | Product requirements (source of truth) |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | System design and code layout |
 | [docs/DATABASE.md](docs/DATABASE.md) | Schema, RPCs, metric definitions |

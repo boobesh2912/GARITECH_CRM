@@ -14,7 +14,7 @@ export type Permission =
   | 'tasks.view_all' | 'tasks.manage'
   | 'employees.view' | 'employees.manage' | 'employees.private' | 'invitations.manage'
   | 'settings.manage' | 'audit.view'
-  | 'finance.view' | 'finance.manage' | 'announcements.post' | 'attendance.view_team'
+  | 'finance.view' | 'finance.manage' | 'announcements.post' | 'attendance.view_team' | 'access.manage' | 'radar.view'
 
 export interface Role {
   id: string
@@ -23,6 +23,7 @@ export interface Role {
   description: string | null
   is_founder: boolean
   is_system: boolean
+  default_department: string | null
 }
 
 export interface PermissionRow {
@@ -506,4 +507,52 @@ export interface LinkedInMetrics {
   in_pipeline: number
   by_stage: Array<{ key: string; label: string; count: number }>
   by_person: Array<{ id: string; full_name: string; requests_sent: number; accepted: number; messages_sent: number; replies: number; prospects_added: number }>
+}
+
+export interface UserGrant {
+  id: string
+  profile_id: string
+  permission_key: Permission
+  granted_by: string | null
+  reason: string | null
+  expires_at: string | null
+  created_at: string
+}
+
+export interface AccessRequest {
+  id: string
+  requester_id: string
+  permission_keys: Permission[]
+  reason: string
+  status: 'pending' | 'approved' | 'denied' | 'withdrawn'
+  granted_keys: Permission[] | null
+  grant_days: number | null
+  decided_by: string | null
+  decided_at: string | null
+  decision_note: string | null
+  created_at: string
+}
+
+export interface DailyProgress {
+  calls_today: number
+  outreach_today: number
+  calls_this_week: number
+  call_goal: number
+  outreach_goal: number
+  streak_days: number
+  active_today: boolean
+}
+
+export interface Win { kind: 'meeting' | 'interested' | 'reply' | 'won' | 'task'; happened_at: string; who: string; what: string }
+
+export interface FounderRadar {
+  decisions: {
+    access_requests: number; task_assignments: number; awaiting_review: number; pending_people: number
+    unassigned_hot_leads: number; forgotten_checkouts: number
+    internships_ending: Array<{ id: string; name: string; end_date: string; days_left: number }>
+  }
+  momentum: { calls_today: number; calls_yesterday: number; connected_today: number; leads_added_7d: number; linkedin_replies_7d: number; meetings_booked_7d: number }
+  hot_stale: Array<{ id: string; name: string; stage_key: string; owner: string | null; days_quiet: number }>
+  checked_in_now: Array<{ name: string; since: string }>
+  money: { invested_paise: number; returns_paise: number; expenses_paise: number }
 }

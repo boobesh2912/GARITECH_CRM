@@ -31,6 +31,7 @@ const EmployeeProfilePage = lazy(() => import('@/features/employees/EmployeeProf
 const MyProfilePage = lazy(() => import('@/features/employees/MyProfilePage').then((m) => ({ default: m.MyProfilePage })))
 const PerformancePage = lazy(() => import('@/features/reports/PerformancePage').then((m) => ({ default: m.PerformancePage })))
 const SettingsPage = lazy(() => import('@/features/settings/SettingsPage').then((m) => ({ default: m.SettingsPage })))
+const RadarPage = lazy(() => import('@/features/radar/RadarPage').then((m) => ({ default: m.RadarPage })))
 const MoneyPage = lazy(() => import('@/features/money/MoneyPage').then((m) => ({ default: m.MoneyPage })))
 const AttendancePage = lazy(() => import('@/features/attendance/AttendancePage').then((m) => ({ default: m.AttendancePage })))
 const NotificationsPage = lazy(() => import('@/features/notifications/NotificationsPage').then((m) => ({ default: m.NotificationsPage })))
@@ -80,6 +81,7 @@ export function App() {
                     <Route path="me" element={<S><MyProfilePage /></S>} />
                     <Route path="reports" element={<S><RequirePermission permission="reports.view"><PerformancePage /></RequirePermission></S>} />
                     <Route path="settings" element={<S><RequirePermission permission={['settings.manage', 'audit.view']}><SettingsPage /></RequirePermission></S>} />
+                    <Route path="radar" element={<S><RequirePermission permission="radar.view"><RadarPage /></RequirePermission></S>} />
                     <Route path="money" element={<S><RequirePermission permission="finance.view"><MoneyPage /></RequirePermission></S>} />
                     <Route path="attendance" element={<S><AttendancePage /></S>} />
                     <Route path="notifications" element={<S><NotificationsPage /></S>} />

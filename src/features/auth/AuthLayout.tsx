@@ -4,7 +4,7 @@ import { quoteOfTheDay } from '@/lib/quotes'
 
 export function AuthLayout({ title, subtitle, children }: { title: string; subtitle?: ReactNode; children: ReactNode }) {
   return (
-    <div className="grain flex min-h-dvh flex-col bg-navy-950 lg:flex-row">
+    <div className="grain relative flex min-h-dvh flex-col bg-navy-950 lg:flex-row">
       <div className="flex flex-col justify-between px-6 pt-8 pb-6 lg:w-[44%] lg:p-12">
         <Wordmark inverted />
         <div className="mt-6 lg:mt-0">

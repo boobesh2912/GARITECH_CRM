@@ -21,8 +21,8 @@ const iso = (offsetMin) => new Date(now + offsetMin * 60_000).toISOString()
 const FOUNDER = 'f0000000-0000-4000-8000-000000000001'
 const INTERN = 'f0000000-0000-4000-8000-000000000002'
 const roles = [
-  { id: 'r1', key: 'founder', name: 'Founder', description: 'Full access', is_founder: true, is_system: true },
-  { id: 'r2', key: 'sales_intern', name: 'Sales intern', description: 'Calling', is_founder: false, is_system: true },
+  { id: 'r1', key: 'founder', name: 'Founder', description: 'Full access', is_founder: true, is_system: true, default_department: 'Leadership' },
+  { id: 'r2', key: 'sales_intern', name: 'Sales intern', description: 'Calling', is_founder: false, is_system: true, default_department: 'Sales' },
 ]
 const profiles = [
   { id: FOUNDER, email: 'founder@example.test', full_name: 'Test Founder', phone: null, avatar_url: null, role_id: 'r1', status: 'active', designation: 'Founder', department: 'Leadership', approved_at: iso(-9000), created_at: iso(-9000), role: roles[0] },
@@ -72,7 +72,7 @@ const metrics = {
   tasks: { awaiting_approval: 1, pending: 6, in_progress: 2, submitted: 1, revision_required: 1, blocked: 0, overdue: 1, done_in_period: 3 },
   by_employee: [{ id: INTERN, full_name: 'Test Intern', attempts: 42, connected: 18, unique_leads: 31, interested_leads: 6, meetings_booked: 2, leads_added: 14 }],
 }
-const allPerms = ['dashboard.view_team', 'reports.view', 'finance.view', 'finance.manage', 'announcements.post', 'attendance.view_team', 'leads.view', 'leads.create', 'leads.edit', 'leads.edit_all', 'leads.assign', 'leads.archive', 'leads.import', 'leads.export', 'calls.log', 'followups.manage_all', 'tasks.create', 'tasks.assign', 'tasks.approve_assignments', 'tasks.review', 'tasks.review_own', 'tasks.view_all', 'tasks.manage', 'employees.view', 'employees.manage', 'employees.private', 'invitations.manage', 'settings.manage', 'audit.view']
+const allPerms = ['dashboard.view_team', 'reports.view', 'access.manage', 'radar.view', 'finance.view', 'finance.manage', 'announcements.post', 'attendance.view_team', 'leads.view', 'leads.create', 'leads.edit', 'leads.edit_all', 'leads.assign', 'leads.archive', 'leads.import', 'leads.export', 'calls.log', 'followups.manage_all', 'tasks.create', 'tasks.assign', 'tasks.approve_assignments', 'tasks.review', 'tasks.review_own', 'tasks.view_all', 'tasks.manage', 'employees.view', 'employees.manage', 'employees.private', 'invitations.manage', 'settings.manage', 'audit.view']
 
 const TABLES = {
   profiles, roles, pipeline_stages: stages, call_outcomes: outcomes, lookup_values: lookups, leads, call_activities: calls, follow_ups: followUps,
@@ -85,9 +85,16 @@ const TABLES = {
     { id: 'm1', kind: 'investment', amount_paise: 1000000, entry_date: '2026-11-29', period_start: '2026-09-01', category: null, note: 'Opening: last 3 months', created_by: FOUNDER, archived_at: null },
     { id: 'm2', kind: 'return', amount_paise: 300000, entry_date: '2026-11-29', period_start: '2026-09-01', category: null, note: 'Opening: last 3 months', created_by: FOUNDER, archived_at: null },
     { id: 'm3', kind: 'expense', amount_paise: 1500000, entry_date: '2026-11-29', period_start: '2026-09-01', category: 'Software & tools', note: 'Opening: last 3 months', created_by: FOUNDER, archived_at: null }],
+  access_requests: [{ id: 'ar1', requester_id: INTERN, permission_keys: ['leads.assign'], reason: 'Covering a colleague this week', status: 'pending', granted_keys: null, grant_days: null, decided_by: null, decided_at: null, decision_note: null, created_at: iso(-50) }],
+  user_permissions: [{ id: 'up1', profile_id: INTERN, permission_key: 'leads.export', granted_by: FOUNDER, reason: 'Month-end export', expires_at: iso(60 * 24 * 5), created_at: iso(-1000) }],
+  app_settings: [{ key: 'daily_call_goal', value: 25 }, { key: 'daily_outreach_goal', value: 20 }],
   audit_logs: [], permissions: allPerms.map((k) => ({ key: k, category: k.split('.')[0], description: k })), role_permissions: [],
 }
 const RPC = {
+  schema_version: 10,
+  my_daily_progress: { calls_today: 18, outreach_today: 6, calls_this_week: 61, call_goal: 25, outreach_goal: 20, streak_days: 4, active_today: true },
+  team_wins: [{ kind: 'meeting', happened_at: iso(-30), who: 'Test Intern', what: 'booked a meeting with Sample Dental Clinic' }, { kind: 'reply', happened_at: iso(-90), who: 'Test Intern', what: 'got a LinkedIn reply from Dr Asha Menon' }, { kind: 'task', happened_at: iso(-300), who: 'Test Intern', what: 'had a task approved ✅' }],
+  founder_radar: { decisions: { access_requests: 1, task_assignments: 1, awaiting_review: 2, pending_people: 1, unassigned_hot_leads: 7, forgotten_checkouts: 0, internships_ending: [{ id: INTERN, name: 'Test Intern', end_date: '2026-12-10', days_left: 9 }] }, momentum: { calls_today: 42, calls_yesterday: 30, connected_today: 18, leads_added_7d: 211, linkedin_replies_7d: 4, meetings_booked_7d: 2 }, hot_stale: [{ id: 'a0000000-0000-4000-8000-000000000001', name: 'Sample Nutrition Studio', stage_key: 'interested', owner: 'Test Intern', days_quiet: 5 }], checked_in_now: [{ name: 'Test Intern', since: iso(-95) }], money: { invested_paise: 1000000, returns_paise: 300000, expenses_paise: 1500000 } },
   my_permissions: allPerms, dashboard_metrics: metrics, generate_recurring_tasks: 0, find_lead_duplicates: [], employee_performance: [],
   linkedin_metrics: { prospects_added: 12, requests_sent: 40, accepted: 14, messages_sent: 11, replies: 4, meetings_booked: 1, in_pipeline: 120, by_stage: [], by_person: [] },
   finance_overview: { invested_paise: 1000000, returns_paise: 300000, expenses_paise: 1500000, balance_paise: -200000, return_on_investment_pct: 30.0, entries: 3, by_category: [{ category: 'Software & tools', amount_paise: 1500000 }], by_month: [{ month: '2026-11', invested_paise: 1000000, returns_paise: 300000, expenses_paise: 1500000 }] },
@@ -137,6 +144,8 @@ const SCREENS = [
   ['tasks', '/tasks', true],
   ['tasks-board', '/tasks?layout=board', true],
   ['leads-board', '/leads?view=board', true],
+  ['radar', '/radar', true],
+  ['radar-locked', '/radar', true, ['leads.view', 'calls.log', 'tasks.create'], async (page) => { await page.getByRole('button', { name: 'Ask for access' }).click(); await page.waitForSelector('text=Why do you need it?', { timeout: 3000 }) }],
   ['linkedin', '/linkedin', true],
   ['linkedin-list', '/linkedin?view=list', true],
   ['linkedin-new', '/linkedin/new', true],
@@ -149,14 +158,18 @@ const SCREENS = [
   ['person', `/people/${INTERN}`, true],
   ['reports', '/reports', true],
   ['settings', '/settings', true],
+  ['settings-roles', '/settings', true, null, async (page) => { await page.getByRole('tab', { name: 'Roles & permissions' }).click(); await page.waitForSelector('text=Default department for this role', { timeout: 3000 }) }],
   ['me', '/me', true],
+  ['me-ask', '/me', true, null, async (page) => { await page.waitForSelector('text=Need more access?', { timeout: 3000 }) }],
+  ['people-invite', '/people', true, null, async (page) => { await page.getByRole('button', { name: 'Invite' }).click(); await page.waitForSelector('text=Add a new department', { state: 'attached', timeout: 3000 }); const dept = await page.locator('select').filter({ hasText: 'Add a new department' }).inputValue(); if (dept !== 'Sales') throw new Error('department did not default to the role default (got ' + dept + ')') }],
 ]
 
 ;(async () => {
   const browser = await chromium.launch()
   const failures = []
   for (const [label, ctxOpts] of [['mobile', { ...devices['Pixel 7'] }], ['desktop', { viewport: { width: 1366, height: 900 }, deviceScaleFactor: 1 }]]) {
-    for (const [name, path, authed] of SCREENS) {
+    for (const [name, path, authed, permsOverride, after] of SCREENS) {
+      if (process.env.ONLY && !new RegExp(process.env.ONLY).test(name)) continue
       const ctx = await browser.newContext(ctxOpts)
       const page = await ctx.newPage()
       const errors = []
@@ -164,13 +177,21 @@ const SCREENS = [
       page.on('console', (msg) => { if (msg.type() === 'error' && !/Failed to load resource/.test(msg.text())) errors.push(msg.text()) })
       await mockSupabase(page)
       if (authed) await page.addInitScript((s) => localStorage.setItem('sb-mock-auth-token', JSON.stringify(s)), session)
+      const savedPerms = RPC.my_permissions
+      if (permsOverride) RPC.my_permissions = permsOverride
       await page.goto(BASE + path, { waitUntil: 'networkidle' })
       await page.waitForTimeout(400)
+      let interaction = null
+      if (after) { try { await after(page); await page.waitForTimeout(250) } catch (e) { interaction = String(e.message).split('\n')[0] } }
+      RPC.my_permissions = savedPerms
       const h1 = await page.locator('h1').first().textContent({ timeout: 5000 }).catch(() => null)
+      const radarLeak = name === 'radar-locked' ? await page.getByText('Founder Radar').count() : 0
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
       if (OUT) { fs.mkdirSync(OUT, { recursive: true }); await page.screenshot({ path: `${OUT}/${label}-${name}.png`, fullPage: true }) }
       const problems = []
-      if (!h1) problems.push('no <h1> rendered')
+      if (!h1 && name !== 'radar-locked') problems.push('no <h1> rendered')
+      if (interaction) problems.push('interaction failed: ' + interaction)
+      if (radarLeak && (await page.locator('nav a', { hasText: 'Founder Radar' }).count())) problems.push('Radar link visible to a restricted user')
       if (overflow > 1) problems.push(`horizontal overflow ${overflow}px`)
       if (errors.length) problems.push(`errors: ${errors.join(' | ')}`)
       console.log(`${problems.length ? 'FAIL' : 'ok  '} ${label.padEnd(7)} ${name.padEnd(12)} h1="${(h1 || '').trim().slice(0, 40)}"${problems.length ? ' — ' + problems.join('; ') : ''}`)

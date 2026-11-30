@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { cn } from '@/lib/cn'
+import { celebrate } from '@/lib/celebrate'
 import { fromDateTimeLocal } from '@/lib/dates'
 import { errorMessage } from '@/lib/errors'
 import { stageInChannel, useStages } from '@/lib/queries'
@@ -70,7 +71,8 @@ function Form({ lead, canChangeStage, onDone }: { lead: Pick<Lead, 'id' | 'stage
         leadId: lead.id, kind, notes: notes || (follow ? '' : ''), newStage: canChangeStage && stage !== lead.stage_key ? stage : null,
         followUpAt: followIso, clientRef,
       })
-      toast.success(follow ? `Logged · follow-up set${cfg.followNote ? ` (${cfg.followNote.toLowerCase()})` : ''}` : 'Logged ✅')
+      if (kind === 'reply_received' || kind === 'meeting') celebrate()
+      toast.success(kind === 'reply_received' ? 'They replied! 🎉' : follow ? `Logged · follow-up set${cfg.followNote ? ` (${cfg.followNote.toLowerCase()})` : ''}` : 'Logged ✅')
       onDone()
     } catch (e) { setError(errorMessage(e)) }
   }

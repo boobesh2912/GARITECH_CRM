@@ -1,6 +1,6 @@
 # Development progress
 
-_Last updated: 2026-11-30 (session 2)._
+_Last updated: 2026-11-30 (session 2, later)._
 
 ## Status by release
 ### Release 1 — Sales & team foundation (MVP): **built, not yet deployed**
@@ -47,6 +47,17 @@ _Last updated: 2026-11-30 (session 2)._
 | CSV importer: new columns (priority, rating, maps, sheet id, headline, company, stage), channel mode, stage-after-import | Done |
 | `scripts/xlsx-linkedin-to-csv.py`: 374 log rows → 298 people (+history in notes) | Done (data in git-ignored `data/`) |
 
+### Session 2c — onboarding readiness (30 Nov)
+| Area | State |
+| --- | --- |
+| ONE idempotent SQL file `supabase/setup_latest.sql` (skips applied migrations, ends with a version check); old multi-file updates removed | Done — tested from fresh / 0005 / 0008 / 0009 states and run twice |
+| App warns (yellow bar) when the database is behind (`schema_version()` vs `EXPECTED_SCHEMA_VERSION`); error boundary instead of blank pages | Done |
+| Co-founder role (everything except changing roles/permissions); default department per role; “New role” in Settings | Done (migration 0010) |
+| Extra access: per-person grants (optionally expiring), access requests (ask → approve/decline with duration), withdraw, audit, notifications | Done + 11 DB tests |
+| Founder Radar (founder/co-founder only, DB-enforced): decisions, warm-leads-going-cold, momentum, internships ending, who’s in | Done |
+| Engagement: daily goal rings + streak, team wins feed, confetti, count-up numbers, page transitions, daily targets in Settings | Done |
+| Beginner guide `docs/START_HERE.md` (do/don’t, exact clicks, onboarding co-founder & interns) | Done |
+
 ### Not started (no UI or stubs exist — intentionally)
 Release 2: meetings + Google Calendar, lead→client conversion, clients, projects, content workflow, deliverables.
 Release 3: proposals, PDF, invoices, payments, expenses, stipend payments, finance dashboard.
@@ -55,8 +66,8 @@ Release 4: Gemini assistant, automated summaries.
 ## Verification (session 1)
 - `npm run typecheck`, `npm run lint`: clean. `npm run build`: OK (main chunk ~162 kB gzip).
 - Unit tests: 15 passed (dates/IST, phone normalisation, CSV parse/escape, money).
-- DB tests: 63 passed against local Postgres 16 + Supabase shim, as founder/manager/sales A/sales B/content/pending.
-- UI smoke: 25 screens × (Pixel 7, 1366px) rendered with no runtime errors and no horizontal overflow — using
+- DB tests: 74 passed against local Postgres 16 + Supabase shim, as founder/manager/sales A/sales B/content/pending.
+- UI smoke: 31 screens ×2 viewports (+ restricted-user and dialog interaction checks) × (Pixel 7, 1366px) rendered with no runtime errors and no horizontal overflow — using
   **mocked** Supabase responses. The app has **not** yet been run against a real Supabase project.
 
 ## Blockers / needs from owner
@@ -85,3 +96,6 @@ Release 4: Gemini assistant, automated summaries.
 - Board drag-and-drop uses native HTML5 DnD (no dependency); keyboard-only users use the lead/task page.
 - LinkedIn: no scraping and no API integration (manual save / CSV import only). The imported LinkedIn people have no profile URLs (the sheet had none) — add them as you go so duplicate matching works.
 - Calendar/email sync, LinkedIn message templates and a nurture-cadence reminder (auto follow-ups every N days) are good next steps.
+- Permission changes reach an open session within ~5 min or when the tab regains focus (permissions are re-read then).
+- Streak = consecutive days with ≥1 call or LinkedIn touch (a day isn’t lost until it ends). It is motivational only — never used in performance scoring.
+- Co-founder cannot change roles/role permissions or daily targets by design (founder-only RPCs).

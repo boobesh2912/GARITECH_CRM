@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { CalendarClock } from 'lucide-react'
 import { useAuth } from '@/features/auth/AuthProvider'
+import { celebrate } from '@/lib/celebrate'
 import { isPast } from '@/lib/dates'
 import { errorMessage } from '@/lib/errors'
 import { formatDateTime } from '@/lib/format'
@@ -73,7 +74,7 @@ export function TasksBoard({ tasks }: { tasks: Task[] }) {
     try {
       if (to === 'blocked') await perform(task, { kind: 'progress', status: 'blocked', note }, 'Marked as stuck')
       else if (to === 'submitted') await perform(task, { kind: 'submit', note, url }, task.requires_review ? 'Handed in for review 🎉' : 'Done 🎉')
-      else if (to === 'approved') await perform(task, { kind: 'review', approve: true, notes: note }, 'Approved ✅')
+      else if (to === 'approved') { await perform(task, { kind: 'review', approve: true, notes: note }, 'Approved ✅'); celebrate(30) }
       else if (to === 'revision_required') await perform(task, { kind: 'review', approve: false, notes: note }, 'Sent back for changes')
       setPending(null)
     } catch (e) { setError(errorMessage(e)) }

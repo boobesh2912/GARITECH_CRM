@@ -3,6 +3,9 @@ import { Navigate, Outlet, useLocation } from 'react-router-dom'
 import { PageLoader } from '@/components/ui/Spinner'
 import { EmptyState } from '@/components/ui/display'
 import { ShieldAlert } from 'lucide-react'
+import { useState } from 'react'
+import { Button } from '@/components/ui/Button'
+import { RequestAccessDialog } from '@/features/access/RequestAccessDialog'
 import type { Permission } from '@/types/db'
 import { useAuth } from './AuthProvider'
 
@@ -19,14 +22,19 @@ export function RequireActive() {
 
 export function RequirePermission({ permission, children }: { permission: Permission | Permission[]; children: ReactNode }) {
   const { can } = useAuth()
+  const [ask, setAsk] = useState(false)
   const list = Array.isArray(permission) ? permission : [permission]
   if (!list.some(can)) {
     return (
-      <EmptyState
-        icon={<ShieldAlert className="size-6" />}
-        title="You don’t have access to this page"
-        description="Ask the founder if you need access. Permissions are enforced by the server as well."
-      />
+      <>
+        <EmptyState
+          icon={<ShieldAlert className="size-6" />}
+          title="This one’s locked for your role 🔒"
+          description="Need it for your work? Ask the founder — they can unlock it for a day, a week, or longer."
+          action={<Button variant="dark" onClick={() => setAsk(true)}>Ask for access</Button>}
+        />
+        <RequestAccessDialog open={ask} onClose={() => setAsk(false)} preselect={list.slice(0, 1)} />
+      </>
     )
   }
   return <>{children}</>

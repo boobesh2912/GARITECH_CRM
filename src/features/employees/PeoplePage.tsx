@@ -12,6 +12,7 @@ import { Field, FormError, Input, Select } from '@/components/ui/form'
 import { PageLoader } from '@/components/ui/Spinner'
 import { useToast } from '@/components/ui/Toast'
 import type { EmploymentStatus, Invitation } from '@/types/db'
+import { AccessRequestsCard } from '@/features/access/AccessRequestsCard'
 import { STATUS_LABEL, useAddDepartment, useCreateInvitation, useEmployees, useInvitations, useRevokeInvitation, useRoles, useSetEmployeeStatus } from './api'
 
 const STATUS_TONE: Record<EmploymentStatus, Tone> = {
@@ -50,6 +51,7 @@ export function PeoplePage() {
         actions={can('invitations.manage') ? <Button onClick={() => setInviteOpen(true)}><UserPlus className="size-4" /> Invite</Button> : undefined} />
       {isLoading ? <PageLoader /> : error ? <ErrorState message={errorMessage(error)} onRetry={() => void refetch()} /> : (
         <div className="space-y-5">
+          {can('access.manage') && <AccessRequestsCard />}
           {can('employees.manage') && pending.length > 0 && (
             <Card className="ring-brand-300">
               <CardHeader title={`Waiting for approval (${pending.length})`} subtitle="They registered with a valid invitation. Review the details, then activate." />
@@ -148,7 +150,7 @@ function InviteDialog({ onClose }: { onClose: () => void }) {
   const [roleId, setRoleId] = useState('')
   const [email, setEmail] = useState('')
   const [designation, setDesignation] = useState<string | null>(null) // null = follow the role name
-  const [department, setDepartment] = useState('')
+  const [departmentChoice, setDepartmentChoice] = useState<string | null>(null) // null = follow the role's default
   const [newDept, setNewDept] = useState('')
   const [engagement, setEngagement] = useState('internship')
   const [start, setStart] = useState('')
@@ -160,6 +162,7 @@ function InviteDialog({ onClose }: { onClose: () => void }) {
   const role = roleId || assignable.find((r) => r.key === 'sales_intern')?.id || assignable[0]?.id || ''
   const roleName = assignable.find((r) => r.id === role)?.name ?? ''
   const shownDesignation = designation ?? roleName
+  const department = departmentChoice ?? assignable.find((r) => r.id === role)?.default_department ?? ''
   const link = issued ? `${window.location.origin}/register?code=${encodeURIComponent(issued.code)}` : ''
 
   async function submit() {
@@ -205,7 +208,7 @@ function InviteDialog({ onClose }: { onClose: () => void }) {
           <FormError message={error} />
           <Field label="Role" required hint="Decides what they can do in the app. They can’t change it themselves. Edit what each role can do in Settings.">
             {(id, d) => (
-              <Select id={id} aria-describedby={d} value={role} onChange={(e) => { setRoleId(e.target.value); setDesignation(null) }}>
+              <Select id={id} aria-describedby={d} value={role} onChange={(e) => { setRoleId(e.target.value); setDesignation(null); setDepartmentChoice(null) }}>
                 {assignable.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
               </Select>
             )}
@@ -219,9 +222,9 @@ function InviteDialog({ onClose }: { onClose: () => void }) {
             </Field>
             <Field label="Department">
               {(id) => (
-                <Select id={id} value={department} onChange={(e) => setDepartment(e.target.value)}>
+                <Select id={id} value={department} onChange={(e) => setDepartmentChoice(e.target.value)}>
                   <option value="">— None —</option>
-                  {departments?.map((d) => <option key={d.id} value={d.label}>{d.label}</option>)}
+                  {[...new Set([...(departments?.map((d) => d.label) ?? []), ...(department && department !== ADD_NEW ? [department] : [])])].map((d) => <option key={d} value={d}>{d}</option>)}
                   <option value={ADD_NEW}>➕ Add a new department…</option>
                 </Select>
               )}
