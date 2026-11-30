@@ -14,7 +14,7 @@ export type Permission =
   | 'tasks.view_all' | 'tasks.manage'
   | 'employees.view' | 'employees.manage' | 'employees.private' | 'invitations.manage'
   | 'settings.manage' | 'audit.view'
-  | 'finance.view' | 'finance.manage' | 'announcements.post' | 'attendance.view_team' | 'access.manage' | 'radar.view'
+  | 'finance.view' | 'finance.manage' | 'announcements.post' | 'attendance.view_team' | 'access.manage' | 'radar.view' | 'invoices.manage' | 'motivation.manage'
 
 export interface Role {
   id: string

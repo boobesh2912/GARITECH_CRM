@@ -72,7 +72,7 @@ const metrics = {
   tasks: { awaiting_approval: 1, pending: 6, in_progress: 2, submitted: 1, revision_required: 1, blocked: 0, overdue: 1, done_in_period: 3 },
   by_employee: [{ id: INTERN, full_name: 'Test Intern', attempts: 42, connected: 18, unique_leads: 31, interested_leads: 6, meetings_booked: 2, leads_added: 14 }],
 }
-const allPerms = ['dashboard.view_team', 'reports.view', 'access.manage', 'radar.view', 'finance.view', 'finance.manage', 'announcements.post', 'attendance.view_team', 'leads.view', 'leads.create', 'leads.edit', 'leads.edit_all', 'leads.assign', 'leads.archive', 'leads.import', 'leads.export', 'calls.log', 'followups.manage_all', 'tasks.create', 'tasks.assign', 'tasks.approve_assignments', 'tasks.review', 'tasks.review_own', 'tasks.view_all', 'tasks.manage', 'employees.view', 'employees.manage', 'employees.private', 'invitations.manage', 'settings.manage', 'audit.view']
+const allPerms = ['dashboard.view_team', 'reports.view', 'access.manage', 'radar.view', 'invoices.manage', 'motivation.manage', 'finance.view', 'finance.manage', 'announcements.post', 'attendance.view_team', 'leads.view', 'leads.create', 'leads.edit', 'leads.edit_all', 'leads.assign', 'leads.archive', 'leads.import', 'leads.export', 'calls.log', 'followups.manage_all', 'tasks.create', 'tasks.assign', 'tasks.approve_assignments', 'tasks.review', 'tasks.review_own', 'tasks.view_all', 'tasks.manage', 'employees.view', 'employees.manage', 'employees.private', 'invitations.manage', 'settings.manage', 'audit.view']
 
 const TABLES = {
   profiles, roles, pipeline_stages: stages, call_outcomes: outcomes, lookup_values: lookups, leads, call_activities: calls, follow_ups: followUps,
@@ -85,13 +85,24 @@ const TABLES = {
     { id: 'm1', kind: 'investment', amount_paise: 1000000, entry_date: '2026-11-29', period_start: '2026-09-01', category: null, note: 'Opening: last 3 months', created_by: FOUNDER, archived_at: null },
     { id: 'm2', kind: 'return', amount_paise: 300000, entry_date: '2026-11-29', period_start: '2026-09-01', category: null, note: 'Opening: last 3 months', created_by: FOUNDER, archived_at: null },
     { id: 'm3', kind: 'expense', amount_paise: 1500000, entry_date: '2026-11-29', period_start: '2026-09-01', category: 'Software & tools', note: 'Opening: last 3 months', created_by: FOUNDER, archived_at: null }],
+  business_profile: [{ id: true, display_name: 'Gari Tech', phone: '+91 63821 14988', email: 'garitech.in@gmail.com', website: 'www.garitech.in', city: 'Chennai', address: null, payment_details: null, invoice_prefix: 'GT', show_invoice_number: true, thank_you: 'Thank You!', default_notes: '50% Advance: Due at the start of the project to initiate work.\nRemaining Payment: Due after successful completion.' }],
+  invoices: [
+    { id: 'in1', number: 'GT-2025-001', status: 'sent', layout: 'standard', issue_date: '2025-11-06', due_date: '2025-11-20', sent_at: iso(-5000), bill_to_name: 'Nandhinee Muthu', bill_to_subtitle: null, bill_to_address: null, bill_to_email: 'n@example.test', bill_to_phone: '+91 90000 22222', lead_id: null, currency: 'INR', discount_paise: 0, round_total: false, subtotal_paise: 320000, total_paise: 320000, paid_paise: 160000, notes: '50% Advance: Due at the start of the project to initiate work.\nRemaining Payment: Due after successful Completion.\n1 month of free website maintenance post-launch.', void_reason: null, created_at: iso(-5000) },
+    { id: 'in2', number: 'GT-2025-002', status: 'sent', layout: 'commission', issue_date: '2025-02-19', due_date: null, sent_at: iso(-9000), bill_to_name: 'Aldo Einsty', bill_to_subtitle: 'Founder Of Mindful Mindvoice', bill_to_address: null, bill_to_email: null, bill_to_phone: null, lead_id: null, currency: 'INR', discount_paise: 0, round_total: true, subtotal_paise: 113960, total_paise: 114000, paid_paise: 114000, notes: null, void_reason: null, created_at: iso(-9000) },
+    { id: 'in3', number: 'GT-2026-003', status: 'draft', layout: 'standard', issue_date: '2026-11-30', due_date: null, sent_at: null, bill_to_name: 'Pooja Sri', bill_to_subtitle: 'Founder of Essential counseling', bill_to_address: null, bill_to_email: null, bill_to_phone: null, lead_id: null, currency: 'INR', discount_paise: 0, round_total: false, subtotal_paise: 956440, total_paise: 956440, paid_paise: 0, notes: null, void_reason: null, created_at: iso(-100) }],
+  invoice_items: [
+    { id: 'ii1', invoice_id: 'in1', position: 0, description: 'Website Redesign (KMC)', qty: 1, unit_price_paise: 300000, base_paise: null, percent: null, amount_paise: 300000 },
+    { id: 'ii2', invoice_id: 'in1', position: 1, description: 'Website Template', qty: 1, unit_price_paise: 20000, base_paise: null, percent: null, amount_paise: 20000 }],
+  invoice_payments: [{ id: 'ip1', invoice_id: 'in1', amount_paise: 160000, paid_on: '2025-11-07', method: 'upi', reference: 'UTR 4455', note: null, voided_at: null, void_reason: null, created_at: iso(-4000) }],
+  motivation_images: [],
   access_requests: [{ id: 'ar1', requester_id: INTERN, permission_keys: ['leads.assign'], reason: 'Covering a colleague this week', status: 'pending', granted_keys: null, grant_days: null, decided_by: null, decided_at: null, decision_note: null, created_at: iso(-50) }],
   user_permissions: [{ id: 'up1', profile_id: INTERN, permission_key: 'leads.export', granted_by: FOUNDER, reason: 'Month-end export', expires_at: iso(60 * 24 * 5), created_at: iso(-1000) }],
   app_settings: [{ key: 'daily_call_goal', value: 25 }, { key: 'daily_outreach_goal', value: 20 }],
   audit_logs: [], permissions: allPerms.map((k) => ({ key: k, category: k.split('.')[0], description: k })), role_permissions: [],
 }
 const RPC = {
-  schema_version: 10,
+  schema_version: 11,
+  invoice_summary: { billed_paise: 434000, collected_paise: 274000, outstanding_paise: 160000, overdue_paise: 160000, overdue_count: 1, draft_count: 1, paid_count: 1 },
   my_daily_progress: { calls_today: 18, outreach_today: 6, calls_this_week: 61, call_goal: 25, outreach_goal: 20, streak_days: 4, active_today: true },
   team_wins: [{ kind: 'meeting', happened_at: iso(-30), who: 'Test Intern', what: 'booked a meeting with Sample Dental Clinic' }, { kind: 'reply', happened_at: iso(-90), who: 'Test Intern', what: 'got a LinkedIn reply from Dr Asha Menon' }, { kind: 'task', happened_at: iso(-300), who: 'Test Intern', what: 'had a task approved ✅' }],
   founder_radar: { decisions: { access_requests: 1, task_assignments: 1, awaiting_review: 2, pending_people: 1, unassigned_hot_leads: 7, forgotten_checkouts: 0, internships_ending: [{ id: INTERN, name: 'Test Intern', end_date: '2026-12-10', days_left: 9 }] }, momentum: { calls_today: 42, calls_yesterday: 30, connected_today: 18, leads_added_7d: 211, linkedin_replies_7d: 4, meetings_booked_7d: 2 }, hot_stale: [{ id: 'a0000000-0000-4000-8000-000000000001', name: 'Sample Nutrition Studio', stage_key: 'interested', owner: 'Test Intern', days_quiet: 5 }], checked_in_now: [{ name: 'Test Intern', since: iso(-95) }], money: { invested_paise: 1000000, returns_paise: 300000, expenses_paise: 1500000 } },
@@ -151,6 +162,11 @@ const SCREENS = [
   ['linkedin-new', '/linkedin/new', true],
   ['linkedin-lead', '/leads/a0000000-0000-4000-8000-0000000000li', true],
   ['import-linkedin', '/leads/import?channel=linkedin', true],
+  ['fuel', '/fuel', true],
+  ['invoices', '/invoices', true],
+  ['invoice-new', '/invoices/new', true],
+  ['invoice-detail', '/invoices/in1', true],
+  ['invoice-print', '/invoices/in1/print', true],
   ['money', '/money', true],
   ['attendance', '/attendance', true],
   ['task-detail', '/tasks/t1', true],

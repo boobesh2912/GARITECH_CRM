@@ -8,3 +8,4 @@
 20261129000008_attendance.sql	to_regclass('public.attendance_sessions') is not null
 20261130000009_linkedin.sql	exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'leads' and column_name = 'channel')
 20261201000010_access_radar_engage.sql	to_regprocedure('public.schema_version()') is not null
+20261202000011_invoices_motivation.sql	to_regclass('public.invoices') is not null

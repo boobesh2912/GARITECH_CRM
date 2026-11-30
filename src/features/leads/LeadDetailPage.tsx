@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { Archive, ArchiveRestore, CalendarPlus, ExternalLink, MessageCircle, Pencil, Phone, PhoneCall, Send, UserCog } from 'lucide-react'
+import { Archive, ArchiveRestore, CalendarPlus, ExternalLink, MessageCircle, Pencil, Phone, PhoneCall, Receipt, Send, UserCog } from 'lucide-react'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { LogCallDialog } from '@/features/calls/LogCallDialog'
 import { LogOutreachDialog } from './LogOutreachDialog'
@@ -98,6 +98,7 @@ export function LeadDetailPage() {
         actions={<>
           {canEdit && <ButtonLink to={`/leads/${lead.id}/edit`} variant="secondary"><Pencil className="size-4" /> Edit</ButtonLink>}
           {canAssign && <Button variant="secondary" onClick={() => setAssignOpen(true)}><UserCog className="size-4" /> {canClaim && !can('leads.assign') ? 'Claim' : 'Assign'}</Button>}
+          {can('invoices.manage') && !lead.archived_at && <ButtonLink to={`/invoices/new?lead=${lead.id}`} variant="secondary"><Receipt className="size-4" /> Create invoice</ButtonLink>}
           {can('leads.archive') && (
             <Button variant="ghost" loading={archive.isPending} onClick={() => void toggleArchive()}>
               {lead.archived_at ? <><ArchiveRestore className="size-4" /> Restore</> : <><Archive className="size-4" /> Archive</>}

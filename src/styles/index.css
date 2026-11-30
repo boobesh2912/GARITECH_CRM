@@ -2,8 +2,8 @@
 
 /*
  * Gari Tech HQ design tokens.
- * PROVISIONAL: confirm the exact yellow/navy against the official Gari Tech
- * logo before launch (PRD §7, open decision #1).
+ * Navy matches the official Gari Tech logo (#1d3557, sampled from the owner's invoices).
+ * The yellow accent is still provisional — confirm it against any official brand sheet.
  */
 @theme {
   --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
@@ -22,10 +22,10 @@
   --color-navy-200: #b3c2ea;
   --color-navy-300: #8098d6;
   --color-navy-500: #34508f;
-  --color-navy-700: #172d5e;
-  --color-navy-800: #0f2148;
-  --color-navy-900: #0b1b3f;
-  --color-navy-950: #070f24;
+  --color-navy-700: #26466f;
+  --color-navy-800: #1d3557;
+  --color-navy-900: #142845;
+  --color-navy-950: #0b1a2e;
 
   --color-ink: #0a0f1c;
   --color-surface: #ffffff;
@@ -81,4 +81,10 @@
 @media (prefers-reduced-motion: reduce) {
   .page-enter, .lift, .confetti-piece { animation: none !important; transition: none !important; }
   .lift:hover { transform: none; }
+}
+
+/* ---- Printing (invoices) ---------------------------------------------- */
+@media print {
+  @page { size: A4; margin: 0; }
+  html, body { background: #fff !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }

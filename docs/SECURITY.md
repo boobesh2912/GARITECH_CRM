@@ -66,3 +66,5 @@ Size and MIME limits are set per bucket and re-checked in the UI.
 - **Founder Radar:** `founder_radar()` requires `radar.view` (founder implicitly, co-founder by role) — enforced in the database. Interns/managers get a permission error, and the menu item is hidden.
 - **Co-founder:** all permissions except the founder-only RPCs (change roles, edit role permissions, daily targets, role defaults).
 - **Database version:** `schema_version()` lets the app detect an outdated database and warn instead of failing silently.
+- **Invoices:** every table is readable only with `invoices.manage` (founder, co-founder, or an extra-access grant); all writes go through audited RPCs; totals are recomputed server-side; payments can't exceed what's due; invoices with live payments are locked.
+- **Motivation wall:** pictures live in a public-read bucket (random file names) writable only with `motivation.manage`; type and size limits enforced.

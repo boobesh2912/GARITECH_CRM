@@ -29,7 +29,7 @@ Written for someone who has never touched a database. Follow it top to bottom. E
 
    | your database is now at version | latest version | status |
    |---|---|---|
-   | 10 | 10 | ✅ UP TO DATE |
+   | 11 | 11 | ✅ UP TO DATE |
 
    **That ✅ is your proof it worked.** It doesn't matter if you already ran older files — this file skips what you already have.
 
@@ -88,6 +88,34 @@ Share the sign-up link → they register → **Activate** them on their start da
 
 ### 4E. Daily targets
 **Settings → Daily targets 🎯.** Starting values: 25 calls/day (from your SOP) and 20 LinkedIn touches/day. Interns see a progress ring + streak 🔥 on their dashboard. Change them after you see real numbers.
+
+## STEP 4F — Invoices (a separate place, in your template)
+
+**Where:** left menu → **Invoices 🧾** (only you and a co-founder see it; you can give someone access through *Extra access*).
+
+**First time only:** click **Business details** and check the name, phone, email, website and city (they're pre-filled from your existing invoices). Optional: add your **UPI/bank details** (printed on invoices only if you fill them), your **invoice number prefix** (GT → numbers like GT-2026-001), and the **default notes** that appear on new invoices.
+
+**Make an invoice (about a minute):**
+1. **Invoices → New invoice** (or open a lead → **Create invoice** — it fills the client's details for you).
+2. **Bill to:** the client's name, and optionally their business/role (prints under the name, like *"Founder of Essential Counseling"*).
+3. **Items:** type the description (suggestions appear), quantity and price. Add more lines with **Add another item**. Optional **Discount**, and **Round the total** if you want whole rupees.
+4. **Layout:** *Standard* (Item · Qty · Total — your usual one) or *Commission* (price × percentage — your referral invoices).
+5. **Note:** tap the small chips to add your usual lines ("50% Advance…", "Remaining payment after Google indexing…", "1 month free maintenance…").
+6. A **live preview** on the right shows exactly what will print. Click **Save as draft**.
+
+**Send it:**
+1. On the invoice page click **Download PDF** → a print window opens → **Destination: Save as PDF** → **Save**. (Tick *Background graphics* if the navy bars look white.)
+2. Send the PDF by **WhatsApp message / Email** (buttons are right there with the message pre-written — attach the PDF).
+3. Click **Mark as sent**.
+
+**Get paid:** when money arrives → **Record payment** (amount, date, UPI/bank/cash, reference). Part payments are fine. When it's fully paid you get confetti and a green **PAID** stamp on the PDF. Mistake? **Void** the payment (it stays visible, struck through). Totals at the top of the Invoices page show *Billed / Collected / Still to collect / Overdue*.
+
+**Good to know:** Gari Tech isn't GST registered, so **no tax is ever added**. Invoice numbers are never reused. Once a payment is recorded the invoice is locked (void the payment first, or make a new invoice). Money here is separate from the **Money board** (your investment/returns/expenses) — they don't double count.
+
+## STEP 4G — The Motivation wall 🔥
+Everyone gets a daily picture + line on their dashboard and a full wall at **Motivation** in the menu. It ships with 6 original illustrated posters.
+**To add your own images** (you / co-founder): **Motivation → Add picture** → choose a PNG/JPG/WebP (up to 5 MB) → add an optional caption (it becomes that day's line on dashboards) → **Add picture**. They rotate daily for the whole team. Remove any time with the trash icon.
+⚠️ Only upload images **you made or have the right to use** (e.g. art you generated yourself). Pinterest images belong to their creators — I can't copy them for you.
 
 ## STEP 5 — What the interns do every day (print this)
 1. Open the app → **Check in** (dashboard). *Check out* when finished — closing the tab does NOT check you out.

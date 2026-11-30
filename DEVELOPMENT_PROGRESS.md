@@ -58,6 +58,15 @@ _Last updated: 2026-11-30 (session 2, later)._
 | Engagement: daily goal rings + streak, team wins feed, confetti, count-up numbers, page transitions, daily targets in Settings | Done |
 | Beginner guide `docs/START_HERE.md` (do/don’t, exact clicks, onboarding co-founder & interns) | Done |
 
+### Session 2d — invoices & motivation (30 Nov)
+| Area | State |
+| --- | --- |
+| Real Gari Tech logo traced to vector from the owner's invoice (`public/brand/logo-mark.svg`, `LogoMark`), used in app header, PWA icons, invoices; navy tokens aligned to `#1d3557` | Done |
+| Invoices: business profile, numbering (GT-YYYY-NNN), standard + commission layouts, items, discount, rounding, notes, due dates | Done (migration 0011) |
+| Invoice lifecycle: draft → sent → part paid/paid, payments (append-only, void with reason), void invoice, server-computed totals, overdue, summary tiles | Done + 13 DB tests |
+| A4 template reproduced from the owner's PDFs (verified side-by-side); print → Save as PDF; WhatsApp/email share text; Create invoice from a lead | Done |
+| Motivation wall: 6 original generated posters, founder-uploaded pictures (public bucket `motivation`), daily rotation on dashboard + login, `/fuel` page | Done |
+
 ### Not started (no UI or stubs exist — intentionally)
 Release 2: meetings + Google Calendar, lead→client conversion, clients, projects, content workflow, deliverables.
 Release 3: proposals, PDF, invoices, payments, expenses, stipend payments, finance dashboard.
@@ -66,7 +75,7 @@ Release 4: Gemini assistant, automated summaries.
 ## Verification (session 1)
 - `npm run typecheck`, `npm run lint`: clean. `npm run build`: OK (main chunk ~162 kB gzip).
 - Unit tests: 15 passed (dates/IST, phone normalisation, CSV parse/escape, money).
-- DB tests: 74 passed against local Postgres 16 + Supabase shim, as founder/manager/sales A/sales B/content/pending.
+- DB tests: 87 passed against local Postgres 16 + Supabase shim, as founder/manager/sales A/sales B/content/pending.
 - UI smoke: 31 screens ×2 viewports (+ restricted-user and dialog interaction checks) × (Pixel 7, 1366px) rendered with no runtime errors and no horizontal overflow — using
   **mocked** Supabase responses. The app has **not** yet been run against a real Supabase project.
 
@@ -99,3 +108,7 @@ Release 4: Gemini assistant, automated summaries.
 - Permission changes reach an open session within ~5 min or when the tab regains focus (permissions are re-read then).
 - Streak = consecutive days with ≥1 call or LinkedIn touch (a day isn’t lost until it ends). It is motivational only — never used in performance scoring.
 - Co-founder cannot change roles/role permissions or daily targets by design (founder-only RPCs).
+- Invoices: PDF is produced by the browser's Save-as-PDF (no server cost, real text). A one-click server-side PDF/email send is a later option (Edge Function).
+- Invoice business details are not snapshotted per invoice: re-downloading an old invoice uses today's details.
+- Pinterest references could not be viewed (host blocked in the build session); art was drawn originally instead and uploads are supported.
+- Invoice payments are NOT merged into the Money board (avoids double counting the owner's opening entries); decide later whether to link them.

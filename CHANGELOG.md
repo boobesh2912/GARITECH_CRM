@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5.0 — 2026-11-30
+- Invoices module (migration 0011) matching the Gari Tech template; real logo traced to vector and used app-wide.
+- Motivation wall with original artwork and founder uploads; daily fuel on dashboard and login.
+
 ## 0.4.0 — 2026-11-30
 - Single idempotent `supabase/setup_latest.sql` + `migration_checks.tsv`; database version check + banner; error boundary.
 - Migration 0010: co-founder role, role default departments, extra-access grants & requests, Founder Radar,

@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { Wordmark } from '@/components/layout/Wordmark'
-import { quoteOfTheDay } from '@/lib/quotes'
+import { dayNumber, quoteOfTheDay } from '@/lib/quotes'
+import { Scene } from '@/features/fuel/scenes'
 
 export function AuthLayout({ title, subtitle, children }: { title: string; subtitle?: ReactNode; children: ReactNode }) {
   return (
@@ -11,9 +12,11 @@ export function AuthLayout({ title, subtitle, children }: { title: string; subti
           <p className="hidden text-3xl font-semibold leading-tight text-white lg:block">
             One place for every lead, call, follow-up and task.
           </p>
-          <blockquote className="max-w-md rounded-2xl bg-white/5 p-4 ring-1 ring-white/10 lg:mt-8">
-            <p className="text-base leading-snug font-medium text-brand-200 lg:text-lg">“{quoteOfTheDay()}”</p>
-            <p className="mt-2 text-xs text-navy-300">Today’s reminder to go make money 💰</p>
+          <blockquote className="relative isolate flex min-h-40 max-w-md flex-col justify-end overflow-hidden rounded-2xl p-5 ring-1 ring-white/15 lg:mt-8 lg:min-h-56">
+            <Scene variant={dayNumber()} className="absolute inset-0 -z-10 size-full" />
+            <div className="absolute inset-0 -z-10 bg-linear-to-t from-navy-950/90 via-navy-950/40 to-transparent" aria-hidden />
+            <p className="text-lg leading-snug font-semibold text-white lg:text-xl">“{quoteOfTheDay()}”</p>
+            <p className="mt-2 text-xs text-white/75">Today’s reminder to go make money 💰</p>
           </blockquote>
         </div>
         <p className="hidden text-xs text-navy-300 lg:block">Gari Tech · Mylapore, Chennai</p>

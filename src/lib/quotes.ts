@@ -28,3 +28,8 @@ export function quoteOfTheDay(date = new Date()): string {
   const day = Math.floor(date.getTime() / 86_400_000)
   return QUOTES[day % QUOTES.length]!
 }
+
+/** Whole days since 1970 — drives the "one per day" rotation (same for everyone). */
+export function dayNumber(date = new Date()): number {
+  return Math.floor(date.getTime() / 86_400_000)
+}

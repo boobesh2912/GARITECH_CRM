@@ -16,6 +16,7 @@ PostgreSQL on Supabase. Migrations in `supabase/migrations/` (apply in filename 
 | `…0008_attendance` | `attendance_sessions` (one open per person), `check_in`, `check_out`, `force_check_out`, `attendance_summary` |
 | `…0009_linkedin` | `leads.channel/headline/company/linkedin_normalized`; `pipeline_stages.channels` + 5 LinkedIn stages; `outreach_activities`, `log_outreach`, `linkedin_metrics`; URL-aware `find_lead_duplicates` |
 | `…0010_access_radar_engage` | `schema_version()`; `roles.default_department` + co-founder role; `user_permissions`, `access_requests` and grant/request/decide RPCs (`has_permission` now honours unexpired grants); `app_settings`; `my_daily_progress`, `team_wins`, `founder_radar` |
+| `…0011_invoices_motivation` | `business_profile`, `invoices`, `invoice_items`, `invoice_payments`, `invoice_counters`; `save_invoice`, `mark_invoice_sent`, `void_invoice`, `record_invoice_payment`, `void_invoice_payment`, `invoice_summary`; `motivation_images` + public bucket |
 
 ## Key RPCs (all re-check permissions)
 | Function | Purpose |
@@ -73,3 +74,8 @@ Hours = sum of (check-out − check-in) per session; open sessions count to “n
 Requests sent = `connection_request` touches; Accepted = `connection_accepted`; Messages = `message_sent` + `inmail`; Replies = `reply_received`;
 Calls booked = distinct linkedin leads moved to `meeting_booked` in the period. Acceptance rate = accepted ÷ requests sent; reply rate = replies ÷ messages sent
 (UI states these denominators). Outreach never counts as a call attempt.
+
+## Invoices
+Money in paise; the server recomputes every line and total in `_recalc_invoice` (client numbers are ignored). Standard line = round(qty × unit price); commission line = round(base × percent ÷ 100).
+Total = max(subtotal − discount, 0), optionally rounded to whole rupees. Numbers: `{prefix}-{year}-{000}` from `invoice_counters` (never reused, voided invoices keep theirs).
+Status: draft → sent → (void). Paid / part paid / overdue are derived (`paid_paise` vs `total_paise`, `due_date`). Payments are append-only (voided with a reason). No tax is computed (not GST registered).

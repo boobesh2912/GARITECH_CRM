@@ -31,6 +31,8 @@ LATEST=0
   done
   echo; echo "-- ======== opening money entries (added once) ========"
   grep -v '^select kind, amount_paise' supabase/seed/opening_finance_entries.sql
+  echo; echo "-- ======== default business details for invoices (added once) ========"
+  cat supabase/seed/business_profile.sql
   echo; echo "-- ======== result ========"
   echo "select public.schema_version() as \"your database is now at version\", $LATEST as \"latest version\","
   echo "       case when public.schema_version() = $LATEST then '✅ UP TO DATE' else '⚠️ something is missing — send a screenshot' end as status;"

@@ -32,6 +32,11 @@ const MyProfilePage = lazy(() => import('@/features/employees/MyProfilePage').th
 const PerformancePage = lazy(() => import('@/features/reports/PerformancePage').then((m) => ({ default: m.PerformancePage })))
 const SettingsPage = lazy(() => import('@/features/settings/SettingsPage').then((m) => ({ default: m.SettingsPage })))
 const RadarPage = lazy(() => import('@/features/radar/RadarPage').then((m) => ({ default: m.RadarPage })))
+const InvoicesPage = lazy(() => import('@/features/invoices/InvoicesPage').then((m) => ({ default: m.InvoicesPage })))
+const InvoiceFormPage = lazy(() => import('@/features/invoices/InvoiceFormPage').then((m) => ({ default: m.InvoiceFormPage })))
+const InvoiceDetailPage = lazy(() => import('@/features/invoices/InvoiceDetailPage').then((m) => ({ default: m.InvoiceDetailPage })))
+const PrintPage = lazy(() => import('@/features/invoices/PrintPage').then((m) => ({ default: m.PrintPage })))
+const FuelPage = lazy(() => import('@/features/fuel/FuelPage').then((m) => ({ default: m.FuelPage })))
 const MoneyPage = lazy(() => import('@/features/money/MoneyPage').then((m) => ({ default: m.MoneyPage })))
 const AttendancePage = lazy(() => import('@/features/attendance/AttendancePage').then((m) => ({ default: m.AttendancePage })))
 const NotificationsPage = lazy(() => import('@/features/notifications/NotificationsPage').then((m) => ({ default: m.NotificationsPage })))
@@ -63,6 +68,7 @@ export function App() {
                 <Route path="/reset-password" element={<ResetPasswordPage />} />
                 <Route path="/pending" element={<PendingPage />} />
                 <Route element={<RequireActive />}>
+                  <Route path="invoices/:id/print" element={<S><RequirePermission permission="invoices.manage"><PrintPage /></RequirePermission></S>} />
                   <Route element={<AppShell />}>
                     <Route index element={<S><DashboardPage /></S>} />
                     <Route path="leads" element={<S><RequirePermission permission="leads.view"><LeadsPage /></RequirePermission></S>} />
@@ -82,6 +88,11 @@ export function App() {
                     <Route path="reports" element={<S><RequirePermission permission="reports.view"><PerformancePage /></RequirePermission></S>} />
                     <Route path="settings" element={<S><RequirePermission permission={['settings.manage', 'audit.view']}><SettingsPage /></RequirePermission></S>} />
                     <Route path="radar" element={<S><RequirePermission permission="radar.view"><RadarPage /></RequirePermission></S>} />
+                    <Route path="invoices" element={<S><RequirePermission permission="invoices.manage"><InvoicesPage /></RequirePermission></S>} />
+                    <Route path="invoices/new" element={<S><RequirePermission permission="invoices.manage"><InvoiceFormPage /></RequirePermission></S>} />
+                    <Route path="invoices/:id" element={<S><RequirePermission permission="invoices.manage"><InvoiceDetailPage /></RequirePermission></S>} />
+                    <Route path="invoices/:id/edit" element={<S><RequirePermission permission="invoices.manage"><InvoiceFormPage /></RequirePermission></S>} />
+                    <Route path="fuel" element={<S><FuelPage /></S>} />
                     <Route path="money" element={<S><RequirePermission permission="finance.view"><MoneyPage /></RequirePermission></S>} />
                     <Route path="attendance" element={<S><AttendancePage /></S>} />
                     <Route path="notifications" element={<S><NotificationsPage /></S>} />

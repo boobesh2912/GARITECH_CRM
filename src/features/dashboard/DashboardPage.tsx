@@ -11,7 +11,7 @@ import { PageLoader } from '@/components/ui/Spinner'
 import type { DashboardMetrics } from '@/types/db'
 import { useDashboardMetrics } from './api'
 import { RangePicker } from './RangePicker'
-import { QuoteCard } from './QuoteCard'
+import { FuelCard } from '@/features/fuel/FuelCard'
 import { CheckInCard } from '@/features/attendance/CheckInCard'
 import { MoneySnapshot } from '@/features/money/MoneySnapshot'
 import { RadarTeaser } from '@/features/radar/RadarTeaser'
@@ -92,7 +92,7 @@ export function DashboardPage() {
         )}
       />
       <RadarTeaser />
-      <div className="mb-5 grid gap-3 lg:grid-cols-2"><QuoteCard /><CheckInCard /></div>
+      <div className="mb-5 grid gap-3 lg:grid-cols-2"><FuelCard /><CheckInCard /></div>
       <div className="mb-5"><MyProgressCard /></div>
       <div className="mb-5 grid gap-5 lg:grid-cols-2"><WinsFeed /><TeamBoard /></div>
       <div className="mb-5"><MoneySnapshot /></div>
