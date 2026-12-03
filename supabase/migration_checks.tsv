@@ -10,3 +10,4 @@
 20261201000010_access_radar_engage.sql	to_regprocedure('public.schema_version()') is not null
 20261202000011_invoices_motivation.sql	to_regclass('public.invoices') is not null
 20261203000012_calls_batch_push.sql	to_regclass('public.push_subscriptions') is not null
+20261203000013_push_config_fix.sql	exists (select 1 from pg_proc where proname = 'set_push_config' and prosrc like '%delete from public.push_subscriptions where true%')

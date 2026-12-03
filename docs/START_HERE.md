@@ -29,7 +29,7 @@ Written for someone who has never touched a database. Follow it top to bottom. E
 
    | your database is now at version | latest version | status |
    |---|---|---|
-   | 12 | 12 | ✅ UP TO DATE |
+   | 13 | 13 | ✅ UP TO DATE |
 
    **That ✅ is your proof it worked.** It doesn't matter if you already ran older files — this file skips what you already have.
 
@@ -131,7 +131,7 @@ Everyone gets a daily picture + line on their dashboard and a full wall at **Mot
 
 **You (founder), one-time setup — Settings → Alerts 🔔:**
 1. Supabase → **Database → Extensions** → search `pg_net` → switch on.
-2. Re-run `setup_latest.sql` (STEP 1) so the database is at version 12.
+2. Re-run `setup_latest.sql` (STEP 1) so the database is at version 13.
 3. In the app: **Settings → Alerts → Create keys**. Copy the **private key** shown (only shown once).
 4. Supabase → **Edge Functions → Deploy a new function → Via Editor**, name it `send-push`, paste the code from `supabase/functions/send-push/index.ts` on GitHub (open → Raw → copy all), **Deploy**. In the function's settings turn **Verify JWT off**.
 5. Supabase → **Edge Functions → Secrets** → add `VAPID_PRIVATE_KEY` = the private key from step 3.

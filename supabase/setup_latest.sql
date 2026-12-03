@@ -4106,6 +4106,31 @@ revoke execute on function public.notifications_push_trigger() from public, anon
   end if;
 end $gt$;
 
+-- ======== 20261203000013_push_config_fix.sql ========
+do $gt$ begin
+  if not (exists (select 1 from pg_proc where proname = 'set_push_config' and prosrc like '%delete from public.push_subscriptions where true%')) then
+    execute $gt_body$
+-- 0013: Supabase rejects DELETE without a WHERE clause; set_push_config cleared old devices that way.
+create or replace function public.schema_version()
+returns int language sql immutable set search_path = '' as $$ select 13 $$;
+
+create or replace function public.set_push_config(p_public_key text, p_functions_url text, p_anon_key text, p_site_url text)
+returns void language plpgsql security definer set search_path = '' as $$
+begin
+  if not public.is_founder() then raise exception 'Only the founder can set up notifications.' using errcode = '42501'; end if;
+  insert into public.push_config (id, public_key, functions_url, anon_key, webhook_secret, site_url, enabled, updated_by)
+  values (true, p_public_key, p_functions_url, p_anon_key, encode(extensions.gen_random_bytes(24), 'hex'), p_site_url, true, auth.uid())
+  on conflict (id) do update set public_key = excluded.public_key, functions_url = excluded.functions_url, anon_key = excluded.anon_key,
+    webhook_secret = excluded.webhook_secret, site_url = excluded.site_url, enabled = true, updated_by = auth.uid(), updated_at = now();
+  -- new keys invalidate every existing browser subscription
+  delete from public.push_subscriptions where true;
+  perform public.log_audit('push.configured', 'push_config', null, '{}'::jsonb);
+end $$;
+revoke execute on function public.set_push_config(text, text, text, text) from public, anon;
+    $gt_body$;
+  end if;
+end $gt$;
+
 -- ======== opening money entries (added once) ========
 -- Gari Tech HQ: opening money-board entries (owner-provided numbers, 29 Nov 2026).
 --   Invested  ₹10,000  (last 3 months)
@@ -4130,5 +4155,5 @@ values (true, 'Gari Tech', '+91 63821 14988', 'garitech.in@gmail.com', 'www.gari
 on conflict (id) do nothing;
 
 -- ======== result ========
-select public.schema_version() as "your database is now at version", 12 as "latest version",
-       case when public.schema_version() = 12 then '✅ UP TO DATE' else '⚠️ something is missing — send a screenshot' end as status;
+select public.schema_version() as "your database is now at version", 13 as "latest version",
+       case when public.schema_version() = 13 then '✅ UP TO DATE' else '⚠️ something is missing — send a screenshot' end as status;
