@@ -66,7 +66,8 @@ export function guessMapping(headers: string[]): Record<FieldKey, number | -1> {
   const out = {} as Record<FieldKey, number | -1>
   for (const f of FIELDS) {
     let idx = lower.findIndex((h, i) => !used.has(i) && (f.guess as readonly string[]).includes(h))
-    if (idx === -1) idx = lower.findIndex((h, i) => !used.has(i) && f.guess.some((g) => h.includes(g)))
+    // A "Google Maps URL" column must never be taken for the Website column.
+    if (idx === -1) idx = lower.findIndex((h, i) => !used.has(i) && !(f.key === 'website' && /map/.test(h)) && f.guess.some((g) => h.includes(g)))
     if (idx !== -1) used.add(idx)
     out[f.key] = idx
   }

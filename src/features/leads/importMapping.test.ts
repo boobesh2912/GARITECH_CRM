@@ -40,3 +40,12 @@ describe('automatic column matching', () => {
     expect(names(h)).toMatchObject({ business_name: 'Name', headline: 'Headline', source: 'Source', stage: 'Stage', priority: 'Priority', notes: 'Notes' })
   })
 })
+
+describe('website guess', () => {
+  it('never takes a Google Maps URL column as the website', () => {
+    const m = guessMapping(['Business', 'Phone', 'Google Maps URL', 'Website'])
+    expect(m.website).toBe(3)
+    const m2 = guessMapping(['Business', 'Phone', 'Google Maps URL'])
+    expect(m2.website).toBe(-1)
+  })
+})

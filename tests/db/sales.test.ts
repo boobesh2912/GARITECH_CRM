@@ -239,3 +239,10 @@ describe('dashboard metrics', () => {
     expect(Number(a!.call_attempts)).toBeGreaterThanOrEqual(4)
   })
 })
+
+describe('shared website domains', () => {
+  it('Google Maps / social links are not treated as a "same website" duplicate', async () => {
+    const [{ a, b, c }] = await admin(`select public.normalize_domain('https://www.google.com/maps/place/?q=place_id:X') a, public.normalize_domain('https://instagram.com/foo') b, public.normalize_domain('https://www.acme-clinic.in/about') c`)
+    expect(a).toBeNull(); expect(b).toBeNull(); expect(c).toBe('acme-clinic.in')
+  })
+})

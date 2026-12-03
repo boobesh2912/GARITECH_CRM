@@ -4131,6 +4131,36 @@ revoke execute on function public.set_push_config(text, text, text, text) from p
   end if;
 end $gt$;
 
+-- ======== 20261204000014_ignore_shared_domains.sql ========
+do $gt$ begin
+  if not (public.normalize_domain('https://www.google.com/maps/place/x') is null) then
+    execute $gt_body$
+-- 0014: websites that are really shared platforms (Google Maps, Facebook, Instagram, link pages…)
+-- say nothing about whether two businesses are the same, so they no longer count as a "same website" duplicate.
+create or replace function public.schema_version()
+returns int language sql immutable set search_path = '' as $$ select 14 $$;
+
+create or replace function public.normalize_domain(p text)
+returns text language sql immutable set search_path = '' as $$
+  select case when d is null
+                or d ~ '(^|\.)(google\.[a-z.]+|goo\.gl|g\.page|facebook\.com|fb\.com|fb\.me|instagram\.com|linktr\.ee|wa\.me|whatsapp\.com|business\.site|youtube\.com|youtu\.be|justdial\.com|linkedin\.com|twitter\.com|x\.com|bit\.ly|maps\.app\.goo\.gl)$'
+              then null else d end
+  from (select nullif(
+    regexp_replace(
+      regexp_replace(
+        regexp_replace(lower(trim(coalesce(p, ''))), '^[a-z]+://', ''),
+        '^www\.', ''),
+      '[/?#:].*$', ''),
+    '') as d) s
+$$;
+
+-- clear the shared-platform domains already stored on leads
+update public.leads set website_domain = null
+where website_domain ~ '(^|\.)(google\.[a-z.]+|goo\.gl|g\.page|facebook\.com|fb\.com|fb\.me|instagram\.com|linktr\.ee|wa\.me|whatsapp\.com|business\.site|youtube\.com|youtu\.be|justdial\.com|linkedin\.com|twitter\.com|x\.com|bit\.ly)$';
+    $gt_body$;
+  end if;
+end $gt$;
+
 -- ======== opening money entries (added once) ========
 -- Gari Tech HQ: opening money-board entries (owner-provided numbers, 29 Nov 2026).
 --   Invested  ₹10,000  (last 3 months)
@@ -4155,5 +4185,5 @@ values (true, 'Gari Tech', '+91 63821 14988', 'garitech.in@gmail.com', 'www.gari
 on conflict (id) do nothing;
 
 -- ======== result ========
-select public.schema_version() as "your database is now at version", 13 as "latest version",
-       case when public.schema_version() = 13 then '✅ UP TO DATE' else '⚠️ something is missing — send a screenshot' end as status;
+select public.schema_version() as "your database is now at version", 14 as "latest version",
+       case when public.schema_version() = 14 then '✅ UP TO DATE' else '⚠️ something is missing — send a screenshot' end as status;
