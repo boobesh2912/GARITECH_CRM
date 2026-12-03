@@ -101,7 +101,8 @@ const TABLES = {
   audit_logs: [], permissions: allPerms.map((k) => ({ key: k, category: k.split('.')[0], description: k })), role_permissions: [],
 }
 const RPC = {
-  schema_version: 11,
+  schema_version: 12,
+  get_push_public_key: null, push_status: { configured: false, enabled: false, people: 0, devices: 0, net_available: true },
   invoice_summary: { billed_paise: 434000, collected_paise: 274000, outstanding_paise: 160000, overdue_paise: 160000, overdue_count: 1, draft_count: 1, paid_count: 1 },
   my_daily_progress: { calls_today: 18, outreach_today: 6, calls_this_week: 61, call_goal: 25, outreach_goal: 20, streak_days: 4, active_today: true },
   team_wins: [{ kind: 'meeting', happened_at: iso(-30), who: 'Test Intern', what: 'booked a meeting with Sample Dental Clinic' }, { kind: 'reply', happened_at: iso(-90), who: 'Test Intern', what: 'got a LinkedIn reply from Dr Asha Menon' }, { kind: 'task', happened_at: iso(-300), who: 'Test Intern', what: 'had a task approved ✅' }],
@@ -151,6 +152,10 @@ const SCREENS = [
   ['lead-new', '/leads/new', true],
   ['import', '/leads/import', true],
   ['calls', '/calls', true],
+  ['queue', '/queue', true],
+  ['log-several', '/calls', true, null, async (page) => { await page.getByRole('button', { name: 'Log several calls' }).click(); await page.waitForSelector('text=Add another call', { timeout: 3000 }) }],
+  ['settings-alerts', '/settings', true, null, async (page) => { await page.getByRole('tab', { name: /Alerts/ }).click(); await page.waitForSelector('text=one-time setup', { timeout: 3000 }) }],
+  ['notifications', '/notifications', true],
   ['follow-ups', '/follow-ups', true],
   ['tasks', '/tasks', true],
   ['tasks-board', '/tasks?layout=board', true],

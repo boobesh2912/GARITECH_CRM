@@ -9,7 +9,7 @@ export type EmploymentStatus = 'invited' | 'pending_approval' | 'active' | 'paus
 export type Permission =
   | 'dashboard.view_team' | 'reports.view'
   | 'leads.view' | 'leads.create' | 'leads.edit' | 'leads.edit_all' | 'leads.assign' | 'leads.archive'
-  | 'leads.import' | 'leads.export' | 'calls.log' | 'followups.manage_all'
+  | 'leads.import' | 'leads.export' | 'calls.log' | 'calls.log_for_others' | 'followups.manage_all'
   | 'tasks.create' | 'tasks.assign' | 'tasks.approve_assignments' | 'tasks.review' | 'tasks.review_own'
   | 'tasks.view_all' | 'tasks.manage'
   | 'employees.view' | 'employees.manage' | 'employees.private' | 'invitations.manage'

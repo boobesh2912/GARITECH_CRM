@@ -18,6 +18,7 @@ import { RadarTeaser } from '@/features/radar/RadarTeaser'
 import { MyProgressCard } from '@/features/engage/MyProgressCard'
 import { WinsFeed } from '@/features/engage/WinsFeed'
 import { CountUp } from '@/components/ui/CountUp'
+import { PushCard } from '@/features/push/PushCard'
 import { TeamBoard } from '@/features/board/TeamBoard'
 
 function rangeQuery(from: Date, to: Date) {
@@ -92,6 +93,13 @@ export function DashboardPage() {
         )}
       />
       <RadarTeaser />
+      {can('calls.log') && (
+        <Link to="/queue" className="mb-5 flex items-center justify-between gap-3 rounded-2xl bg-linear-to-r from-navy-900 to-navy-700 px-5 py-4 text-white shadow-sm hover:opacity-95">
+          <span><span className="block text-base font-semibold">Start calling 📞</span><span className="block text-sm text-navy-100">Your queue is sorted — one tap logs each call.</span></span>
+          <ArrowRight className="size-5 shrink-0" aria-hidden />
+        </Link>
+      )}
+      <div className="mb-5"><PushCard compact /></div>
       <div className="mb-5 grid gap-3 lg:grid-cols-2"><FuelCard /><CheckInCard /></div>
       <div className="mb-5"><MyProgressCard /></div>
       <div className="mb-5 grid gap-5 lg:grid-cols-2"><WinsFeed /><TeamBoard /></div>

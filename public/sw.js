@@ -5,7 +5,7 @@
  * - Never caches Supabase/API responses or any cross-origin request: private
  *   business data must not persist in the browser cache.
  */
-const VERSION = 'gthq-v1'
+const VERSION = 'gthq-v2'
 const SHELL = ['/', '/manifest.webmanifest', '/icons/icon.svg', '/icons/icon-192.png']
 
 self.addEventListener('install', (event) => {
@@ -45,4 +45,35 @@ self.addEventListener('fetch', (event) => {
       })),
     )
   }
+})
+
+// ---- Push notifications ----
+self.addEventListener('push', (event) => {
+  let data = {}
+  try { data = event.data ? event.data.json() : {} } catch { data = { title: 'Gari Tech HQ', body: event.data ? event.data.text() : '' } }
+  const title = data.title || 'Gari Tech HQ'
+  event.waitUntil(
+    self.registration.showNotification(title, {
+      body: data.body || '',
+      icon: '/icons/icon-192.png',
+      badge: '/icons/icon-192.png',
+      tag: data.tag || 'gthq',
+      data: { url: data.url || '/notifications' },
+    }),
+  )
+})
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close()
+  const target = new URL((event.notification.data && event.notification.data.url) || '/notifications', self.location.origin).href
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((wins) => {
+      for (const w of wins) {
+        if (new URL(w.url).origin === self.location.origin && 'focus' in w) {
+          return w.focus().then((c) => ('navigate' in c ? c.navigate(target) : c))
+        }
+      }
+      return self.clients.openWindow(target)
+    }),
+  )
 })

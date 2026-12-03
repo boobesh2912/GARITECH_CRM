@@ -67,6 +67,12 @@ _Last updated: 2026-11-30 (session 2, later)._
 | A4 template reproduced from the owner's PDFs (verified side-by-side); print → Save as PDF; WhatsApp/email share text; Create invoice from a lead | Done |
 | Motivation wall: 6 original generated posters, founder-uploaded pictures (public bucket `motivation`), daily rotation on dashboard + login, `/fuel` page | Done |
 
+### Session 3 — calling UX + installable app + alerts (3 Dec)
+- Migration 0012 (version 12): batch/on-behalf call logging, push subscriptions/config/trigger. Call queue + bulk logger UI.
+- PWA: install card (Android prompt / iOS instructions), service-worker `push` + `notificationclick`, manifest id/shortcuts.
+- Edge Function `supabase/functions/send-push` (unit-tested logic). **Real push delivery is NOT verified end to end** — needs deploy + a real device (see START_HERE 4I).
+- Not built: WhatsApp (paid, Meta approval). Possible next: "Nudge on WhatsApp" wa.me button, Telegram bot.
+
 ### Not started (no UI or stubs exist — intentionally)
 Release 2: meetings + Google Calendar, lead→client conversion, clients, projects, content workflow, deliverables.
 Release 3: proposals, PDF, invoices, payments, expenses, stipend payments, finance dashboard.

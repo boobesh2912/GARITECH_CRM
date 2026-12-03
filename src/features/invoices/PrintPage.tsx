@@ -18,6 +18,7 @@ export function PrintPage() {
   const wrap = useRef<HTMLDivElement>(null)
   const [scale, setScale] = useState(1)
 
+  const ready = Boolean(q.data?.invoice) && !profile.isLoading
   useEffect(() => {
     const el = wrap.current
     if (!el) return
@@ -25,7 +26,7 @@ export function PrintPage() {
     fit()
     const ro = new ResizeObserver(fit); ro.observe(el)
     return () => ro.disconnect()
-  }, [q.isLoading])
+  }, [q.isLoading, ready])
 
   useEffect(() => {
     const inv = q.data?.invoice

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import {
   BarChart3, Bell, CalendarClock, CheckSquare, LayoutDashboard, LogOut, Menu, Settings, Users, Contact, X, UserCircle,
-  WifiOff, Timer, Wallet, Network, Radar, Receipt, Flame,
+  WifiOff, Timer, Wallet, Network, Radar, Receipt, Flame, PhoneCall,
 } from 'lucide-react'
 import { useQuery } from '@tanstack/react-query'
 import { cn } from '@/lib/cn'
@@ -20,7 +20,8 @@ const NAV: NavItem[] = [
   { to: '/radar', label: 'Founder Radar', icon: Radar, perm: ['radar.view'], gold: true },
   { to: '/leads', label: 'Sales CRM', icon: Contact, perm: ['leads.view'], mobile: true },
   { to: '/linkedin', label: 'LinkedIn', icon: Network, perm: ['leads.view'] },
-  { to: '/follow-ups', label: 'Follow-ups', icon: CalendarClock, perm: ['leads.view'], mobile: true },
+  { to: '/queue', label: 'Call queue', icon: PhoneCall, perm: ['calls.log'], mobile: true },
+  { to: '/follow-ups', label: 'Follow-ups', icon: CalendarClock, perm: ['leads.view'] },
   { to: '/tasks', label: 'Tasks', icon: CheckSquare, mobile: true },
   { to: '/fuel', label: 'Motivation', icon: Flame },
   { to: '/attendance', label: 'Check-ins', icon: Timer },

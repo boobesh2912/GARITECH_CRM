@@ -6,6 +6,7 @@ import { supabase } from '@/lib/supabase'
 import { errorMessage } from '@/lib/errors'
 import { unwrap } from '@/lib/queries'
 import { Button } from '@/components/ui/Button'
+import { PushCard } from '@/features/push/PushCard'
 import { Card, CardHeader, PageHeader } from '@/components/ui/display'
 import { Field, FormError, Input } from '@/components/ui/form'
 import { useToast } from '@/components/ui/Toast'
@@ -52,6 +53,7 @@ export function MyProfilePage() {
   return (
     <div className="mx-auto max-w-3xl space-y-5">
       <PageHeader title="My profile" subtitle={`${profile!.role?.name ?? ''}${profile!.designation ? ` · ${profile!.designation}` : ''}`} />
+      <PushCard />
       <Card className="p-5"><ProfileEditor profile={profile!} onSaved={refresh} /></Card>
       <Card>
         <CardHeader title="What you can do here"

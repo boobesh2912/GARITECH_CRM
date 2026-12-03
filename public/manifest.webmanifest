@@ -2,7 +2,13 @@
   "name": "Gari Tech HQ",
   "short_name": "Gari HQ",
   "description": "Internal operating system for Gari Tech",
-  "start_url": "/",
+  "id": "/",
+  "start_url": "/?source=pwa",
+  "categories": ["business", "productivity"],
+  "shortcuts": [
+    { "name": "Call queue", "url": "/queue", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "My tasks", "url": "/tasks", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] }
+  ],
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait-primary",

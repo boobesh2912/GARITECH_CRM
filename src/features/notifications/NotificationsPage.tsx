@@ -7,6 +7,7 @@ import { errorMessage } from '@/lib/errors'
 import { formatRelative } from '@/lib/format'
 import { unwrap } from '@/lib/queries'
 import { supabase } from '@/lib/supabase'
+import { PushCard } from '@/features/push/PushCard'
 import { Button } from '@/components/ui/Button'
 import { Card, EmptyState, ErrorState, PageHeader } from '@/components/ui/display'
 import { PageLoader } from '@/components/ui/Spinner'
@@ -32,6 +33,7 @@ export function NotificationsPage() {
     <div className="mx-auto max-w-3xl">
       <PageHeader title="Notifications" subtitle={unread ? `${unread} unread` : 'All caught up'}
         actions={unread ? <Button variant="secondary" loading={markRead.isPending} onClick={() => markRead.mutate('all')}>Mark all read</Button> : undefined} />
+      <div className="mb-4"><PushCard compact /></div>
       <Card>
         {isLoading ? <PageLoader /> : error ? <ErrorState message={errorMessage(error)} onRetry={() => void refetch()} /> : !data?.length ? (
           <EmptyState icon={<Bell className="size-6" />} title="Nothing to see here 🫥" description="Task assignments, approvals and meeting links will pop up here." />

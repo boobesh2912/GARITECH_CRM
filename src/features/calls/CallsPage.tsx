@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { Download } from 'lucide-react'
+import { Download, ListChecks } from 'lucide-react'
+import { LogManyDialog } from './LogManyDialog'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { RangePicker } from '@/features/dashboard/RangePicker'
 import { downloadCsv, toCsv } from '@/lib/csv'
@@ -32,6 +33,7 @@ export function CallsPage() {
   const nameOf = useNameOf()
   const [page, setPage] = useState(0)
   const [exporting, setExporting] = useState(false)
+  const [many, setMany] = useState(false)
   const range: DateRange = useMemo(() => {
     const f = params.get('from'); const t = params.get('to')
     return f && t ? { key: 'custom', from: new Date(f), to: new Date(t), label: 'Selected period' } : computeRange('today')
@@ -94,8 +96,9 @@ export function CallsPage() {
   const canSeeTeam = can('dashboard.view_team')
   return (
     <div>
+      <LogManyDialog open={many} onClose={() => setMany(false)} />
       <PageHeader title="Call activity" subtitle={data ? `${data.total} call attempt${data.total === 1 ? '' : 's'} · ${range.label}` : undefined} back={{ to: '/', label: 'Overview' }}
-        actions={can('leads.export') ? <Button variant="secondary" loading={exporting} onClick={() => void exportCsv()}><Download className="size-4" /> Export</Button> : undefined} />
+        actions={<>{can('calls.log') && <Button variant="secondary" onClick={() => setMany(true)}><ListChecks className="size-4" /> Log several calls</Button>}{can('leads.export') && <Button variant="secondary" loading={exporting} onClick={() => void exportCsv()}><Download className="size-4" /> Export</Button>}</>} />
       <Card className="mb-4 flex flex-wrap gap-2 p-3">
         <RangePicker value={range} onChange={(r) => { const p = new URLSearchParams(params); p.set('from', r.from.toISOString()); p.set('to', r.to.toISOString()); setParams(p, { replace: true }); setPage(0) }} />
         <Select aria-label="Caller" className="w-auto min-w-40" value={caller} onChange={(e) => setParam('caller', e.target.value)}>

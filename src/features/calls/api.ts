@@ -41,3 +41,17 @@ export function useLogCall() {
     },
   })
 }
+
+export interface BatchCall { lead_id: string; outcome_key: string; called_at?: string; notes?: string; client_ref: string }
+
+/** Log several calls in one go (optionally on behalf of a teammate). */
+export function useLogCallsBatch() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async (a: { callerId: string | null; calls: BatchCall[] }) =>
+      unwrap(await supabase.rpc('log_calls_batch', { p_caller: a.callerId, p_calls: a.calls })) as { inserted: number; skipped: number },
+    onSuccess: () => {
+      for (const k of ['leads', 'lead', 'calls', 'follow_ups', 'dashboard', 'engage', 'queue']) void qc.invalidateQueries({ queryKey: [k] })
+    },
+  })
+}

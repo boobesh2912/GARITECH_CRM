@@ -8,6 +8,7 @@ import { formatDateTime, humanize } from '@/lib/format'
 import { unwrap, useLookups, useNameOf } from '@/lib/queries'
 import { supabase } from '@/lib/supabase'
 import { Button } from '@/components/ui/Button'
+import { AlertsSetup } from '@/features/push/AlertsSetup'
 import { Badge, Card, CardHeader, EmptyState, ErrorState, PageHeader, Pagination, Tabs } from '@/components/ui/display'
 import { Checkbox, Field, FormError, Input, Select } from '@/components/ui/form'
 import { Dialog } from '@/components/ui/Dialog'
@@ -15,7 +16,7 @@ import { PageLoader } from '@/components/ui/Spinner'
 import { useToast } from '@/components/ui/Toast'
 import type { AuditLog, LookupKind, PermissionRow } from '@/types/db'
 
-type Section = 'lists' | 'roles' | 'targets' | 'audit'
+type Section = 'lists' | 'roles' | 'targets' | 'alerts' | 'audit'
 const KINDS: Array<{ kind: LookupKind; label: string }> = [
   { kind: 'lead_source', label: 'Lead sources' }, { kind: 'industry', label: 'Industries' }, { kind: 'service', label: 'Services' },
   { kind: 'department', label: 'Departments' }, { kind: 'rejection_reason', label: 'Rejection reasons' }, { kind: 'lost_reason', label: 'Lost reasons' },
@@ -27,6 +28,7 @@ export function SettingsPage() {
   if (can('settings.manage')) items.push({ value: 'lists', label: 'Lists' })
   if (isFounder) items.push({ value: 'roles', label: 'Roles & permissions' })
   if (isFounder) items.push({ value: 'targets', label: 'Daily targets' })
+  if (isFounder) items.push({ value: 'alerts', label: 'Alerts 🔔' })
   if (can('audit.view')) items.push({ value: 'audit', label: 'Audit log' })
   const [section, setSection] = useState<Section>(items[0]?.value ?? 'lists')
   return (
@@ -36,6 +38,7 @@ export function SettingsPage() {
       {section === 'lists' && can('settings.manage') && <ListsSection />}
       {section === 'roles' && isFounder && <RolesSection />}
       {section === 'targets' && isFounder && <TargetsSection />}
+      {section === 'alerts' && isFounder && <AlertsSetup />}
       {section === 'audit' && can('audit.view') && <AuditSection />}
     </div>
   )

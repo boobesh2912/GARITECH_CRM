@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.6.0 — 2026-12-03
+- Migration 0012: `log_calls_batch` (bulk + on-behalf call logging, permission `calls.log_for_others` for co-founder/manager/founder),
+  web-push tables/RPCs, trigger handing each notification to the `send-push` Edge Function (guarded `pg_net`).
+- UI: Call queue (one-tap outcomes), "Log several calls" dialog, dashboard "Start calling", install/alerts card, founder Alerts setup, push-capable service worker, manifest shortcuts.
+- Fixed: invoice print page could overflow on mobile when profile loaded after the invoice.
+
 ## 0.5.0 — 2026-11-30
 - Invoices module (migration 0011) matching the Gari Tech template; real logo traced to vector and used app-wide.
 - Motivation wall with original artwork and founder uploads; daily fuel on dashboard and login.

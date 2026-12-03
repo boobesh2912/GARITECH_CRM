@@ -29,7 +29,7 @@ Written for someone who has never touched a database. Follow it top to bottom. E
 
    | your database is now at version | latest version | status |
    |---|---|---|
-   | 11 | 11 | ✅ UP TO DATE |
+   | 12 | 12 | ✅ UP TO DATE |
 
    **That ✅ is your proof it worked.** It doesn't matter if you already ran older files — this file skips what you already have.
 
@@ -117,10 +117,34 @@ Everyone gets a daily picture + line on their dashboard and a full wall at **Mot
 **To add your own images** (you / co-founder): **Motivation → Add picture** → choose a PNG/JPG/WebP (up to 5 MB) → add an optional caption (it becomes that day's line on dashboards) → **Add picture**. They rotate daily for the whole team. Remove any time with the trash icon.
 ⚠️ Only upload images **you made or have the right to use** (e.g. art you generated yourself). Pinterest images belong to their creators — I can't copy them for you.
 
+## STEP 4H — Logging calls (what to tell your interns) 📞
+- **Easiest:** left menu / bottom bar → **Call queue**. It lists follow-ups that are due, then the hottest leads still to call. Tap **Call**, talk, then tap **what happened** (No answer / Busy / Spoke / Not interested / Wrong number). One tap = logged. For *Interested* or anything detailed tap **Interested / more…**.
+- **Forgot to log a few calls?** **Call queue → Log several calls** (or **Calls → Log several calls**). Search the business, tap the outcome, add more rows, **Save**. Pick the day if it was yesterday.
+- **Logging for someone else (you / co-founder / manager):** in **Log several calls** choose **Who made these calls?** and the day. Those calls count for that person, they get a notification, and the audit log shows who entered them.
+- New leads move forward automatically (New → Attempted contact → Connected). It never moves a lead backwards.
+
+## STEP 4I — Phone alerts & installing the app 🔔 (free)
+**Everyone (once, on their phone):**
+1. Open `garitech-crm.vercel.app` in **Chrome** (Android) or **Safari** (iPhone).
+2. Open **My profile** → card **Get the app + instant alerts**. Android: tap **Install app**. iPhone: **Share → Add to Home Screen → Add**, then open the app from the home screen (iPhone only allows alerts from the installed app, iOS 16.4+).
+3. Tap **Turn on alerts → Allow**. Tap **Send me a test** — a notification should pop up.
+
+**You (founder), one-time setup — Settings → Alerts 🔔:**
+1. Supabase → **Database → Extensions** → search `pg_net` → switch on.
+2. Re-run `setup_latest.sql` (STEP 1) so the database is at version 12.
+3. In the app: **Settings → Alerts → Create keys**. Copy the **private key** shown (only shown once).
+4. Supabase → **Edge Functions → Deploy a new function → Via Editor**, name it `send-push`, paste the code from `supabase/functions/send-push/index.ts` on GitHub (open → Raw → copy all), **Deploy**. In the function's settings turn **Verify JWT off**.
+5. Supabase → **Edge Functions → Secrets** → add `VAPID_PRIVATE_KEY` = the private key from step 3.
+6. Back in the app: **Turn on alerts** on your own phone → **Send me a test**.
+
+**WhatsApp?** The official WhatsApp Business API needs Meta approval and charges per message, so it isn't built in. Free alternative: push alerts above (they work like WhatsApp pings). Later we can add a "Nudge on WhatsApp" button that opens a pre-written message.
+
+---
+
 ## STEP 5 — What the interns do every day (print this)
 1. Open the app → **Check in** (dashboard). *Check out* when finished — closing the tab does NOT check you out.
 2. **Follow-ups** → do everything overdue first.
-3. **Sales CRM → filter Priority = 🔥 Hot, Sort = Hottest first** → call top to bottom → on each lead tap **Log call**, pick the outcome, add a note, set a follow-up if needed.
+3. **Call queue** → call top to bottom → tap what happened after each call (or **Sales CRM → lead → Log call** for notes and follow-ups).
 4. LinkedIn: **LinkedIn → Add prospect** for new people; **Log LinkedIn activity** after every request/message/reply.
 5. **Tasks → My tasks**: start, then **Submit for review** with a link.
 6. Watch the ring fill up. Hit the goal → confetti 🎉.

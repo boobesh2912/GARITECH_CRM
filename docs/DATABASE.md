@@ -79,3 +79,11 @@ Calls booked = distinct linkedin leads moved to `meeting_booked` in the period. 
 Money in paise; the server recomputes every line and total in `_recalc_invoice` (client numbers are ignored). Standard line = round(qty × unit price); commission line = round(base × percent ÷ 100).
 Total = max(subtotal − discount, 0), optionally rounded to whole rupees. Numbers: `{prefix}-{year}-{000}` from `invoice_counters` (never reused, voided invoices keep theirs).
 Status: draft → sent → (void). Paid / part paid / overdue are derived (`paid_paise` vs `total_paise`, `due_date`). Payments are append-only (voided with a reason). No tax is computed (not GST registered).
+
+## Calls in bulk & push alerts (migration 0012)
+- `log_calls_batch(p_caller, p_calls)` — up to 50 calls; per-item `client_ref` idempotency; `p_caller` other than yourself needs `calls.log_for_others`
+  and the target must hold `calls.log` + `leads.view`. Early call stages advance forward only (new→researching→ready→attempted→connected). Audit: `call.logged_for`.
+- `push_subscriptions` (own rows readable; written only via `save_push_subscription`/`delete_push_subscription`, max 8 devices/person).
+- `push_config` (single row; no client access at all). Founder sets it via `set_push_config`, which also generates the webhook secret and clears old subscriptions.
+- `notifications_push` trigger → `net.http_post` to the Edge Function; errors are swallowed so notifications are never blocked.
+- `push_status()` (leadership), `send_test_notification()`, `get_push_public_key()`.
