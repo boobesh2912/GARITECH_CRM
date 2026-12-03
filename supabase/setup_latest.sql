@@ -4161,6 +4161,61 @@ where website_domain ~ '(^|\.)(google\.[a-z.]+|goo\.gl|g\.page|facebook\.com|fb\
   end if;
 end $gt$;
 
+-- ======== 20261204000015_domain_must_be_real.sql ========
+do $gt$ begin
+  if not (public.normalize_domain('NO WEBSITE') is null) then
+    execute $gt_body$
+-- 0015: "NO WEBSITE" and other non-addresses were being stored as a website domain, so every lead without a website
+-- looked like a duplicate of every other. A website domain must now look like a real hostname (letters/digits/dashes with a dot).
+create or replace function public.schema_version()
+returns int language sql immutable set search_path = '' as $$ select 15 $$;
+
+create or replace function public.normalize_domain(p text)
+returns text language sql immutable set search_path = '' as $$
+  select case when d is null or d !~ '^[a-z0-9-]+(\.[a-z0-9-]+)+$'
+                or d ~ '(^|\.)(google\.[a-z.]+|goo\.gl|g\.page|facebook\.com|fb\.com|fb\.me|instagram\.com|linktr\.ee|wa\.me|whatsapp\.com|business\.site|youtube\.com|youtu\.be|justdial\.com|linkedin\.com|twitter\.com|x\.com|bit\.ly)$'
+              then null else d end
+  from (select nullif(
+    regexp_replace(
+      regexp_replace(
+        regexp_replace(lower(trim(coalesce(p, ''))), '^[a-z]+://', ''),
+        '^www\.', ''),
+      '[/?#:].*$', ''),
+    '') as d) s
+$$;
+
+-- recompute stored domains (the leads_derive trigger runs on update)
+update public.leads set website_domain = public.normalize_domain(website) where website_domain is distinct from public.normalize_domain(website);
+    $gt_body$;
+  end if;
+end $gt$;
+
+-- ======== 20261204000016_category_overview.sql ========
+do $gt$ begin
+  if not (to_regprocedure('public.lead_category_overview(text)') is not null) then
+    execute $gt_body$
+-- 0016: per-category overview for the Sales CRM (runs as the caller, so RLS decides what each person can count)
+create or replace function public.schema_version()
+returns int language sql immutable set search_path = '' as $$ select 16 $$;
+
+create or replace function public.lead_category_overview(p_channel text default 'call')
+returns table (industry_id uuid, label text, total bigint, uncalled bigint, called bigint, interested bigint)
+language sql stable security invoker set search_path = '' as $$
+  select l.industry_id, coalesce(lv.label, 'No category'), count(*),
+         count(*) filter (where l.last_contacted_at is null),
+         count(*) filter (where l.last_contacted_at is not null),
+         count(*) filter (where l.stage_key in ('interested', 'qualified', 'meeting_booked', 'proposal_sent', 'negotiation', 'won'))
+  from public.leads l left join public.lookup_values lv on lv.id = l.industry_id
+  where l.archived_at is null and l.channel = p_channel
+  group by l.industry_id, lv.label
+  order by count(*) desc, 2
+$$;
+revoke execute on function public.lead_category_overview(text) from public, anon;
+grant execute on function public.lead_category_overview(text) to authenticated;
+    $gt_body$;
+  end if;
+end $gt$;
+
 -- ======== opening money entries (added once) ========
 -- Gari Tech HQ: opening money-board entries (owner-provided numbers, 29 Nov 2026).
 --   Invested  ₹10,000  (last 3 months)
@@ -4185,5 +4240,5 @@ values (true, 'Gari Tech', '+91 63821 14988', 'garitech.in@gmail.com', 'www.gari
 on conflict (id) do nothing;
 
 -- ======== result ========
-select public.schema_version() as "your database is now at version", 14 as "latest version",
-       case when public.schema_version() = 14 then '✅ UP TO DATE' else '⚠️ something is missing — send a screenshot' end as status;
+select public.schema_version() as "your database is now at version", 16 as "latest version",
+       case when public.schema_version() = 16 then '✅ UP TO DATE' else '⚠️ something is missing — send a screenshot' end as status;

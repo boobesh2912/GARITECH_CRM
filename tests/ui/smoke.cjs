@@ -101,7 +101,8 @@ const TABLES = {
   audit_logs: [], permissions: allPerms.map((k) => ({ key: k, category: k.split('.')[0], description: k })), role_permissions: [],
 }
 const RPC = {
-  schema_version: 14,
+  schema_version: 16,
+  lead_category_overview: [{ industry_id: "i1", label: "Dermatology & Skin", total: 77, uncalled: 70, called: 7, interested: 2 }, { industry_id: "i2", label: "Dental", total: 73, uncalled: 73, called: 0, interested: 0 }],
   get_push_public_key: null, push_status: { configured: false, enabled: false, people: 0, devices: 0, net_available: true },
   invoice_summary: { billed_paise: 434000, collected_paise: 274000, outstanding_paise: 160000, overdue_paise: 160000, overdue_count: 1, draft_count: 1, paid_count: 1 },
   my_daily_progress: { calls_today: 18, outreach_today: 6, calls_this_week: 61, call_goal: 25, outreach_goal: 20, streak_days: 4, active_today: true },

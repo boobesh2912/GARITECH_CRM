@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { CategoryOverview } from './CategoryOverview'
 import { CalledDialog } from '@/features/calls/CalledDialog'
 import { useLastCalls, type LastCall } from '@/features/calls/api'
 import { Download, Filter, KanbanSquare, List, Phone, Plus, Search, Star, Upload } from 'lucide-react'
@@ -213,6 +214,7 @@ export function LeadsPage({ channel }: { channel?: 'linkedin' } = {}) {
       </Card>
 
       {isLinkedIn && <LinkedInStats />}
+      {!isLinkedIn && <CategoryOverview selected={filters.industry} onSelect={(id) => setFilters({ industry: id })} />}
 
       <div role="radiogroup" aria-label="View" className="mb-3 inline-flex rounded-lg bg-slate-200/60 p-1 sm:hidden">
         {([['list', 'List'], ['board', 'Board']] as const).map(([v, label]) => (

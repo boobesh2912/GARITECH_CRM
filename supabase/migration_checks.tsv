@@ -12,3 +12,5 @@
 20261203000012_calls_batch_push.sql	to_regclass('public.push_subscriptions') is not null
 20261203000013_push_config_fix.sql	exists (select 1 from pg_proc where proname = 'set_push_config' and prosrc like '%delete from public.push_subscriptions where true%')
 20261204000014_ignore_shared_domains.sql	public.normalize_domain('https://www.google.com/maps/place/x') is null
+20261204000015_domain_must_be_real.sql	public.normalize_domain('NO WEBSITE') is null
+20261204000016_category_overview.sql	to_regprocedure('public.lead_category_overview(text)') is not null

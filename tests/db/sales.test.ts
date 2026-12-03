@@ -244,5 +244,15 @@ describe('shared website domains', () => {
   it('Google Maps / social links are not treated as a "same website" duplicate', async () => {
     const [{ a, b, c }] = await admin(`select public.normalize_domain('https://www.google.com/maps/place/?q=place_id:X') a, public.normalize_domain('https://instagram.com/foo') b, public.normalize_domain('https://www.acme-clinic.in/about') c`)
     expect(a).toBeNull(); expect(b).toBeNull(); expect(c).toBe('acme-clinic.in')
+    const [{ d, e }] = await admin(`select public.normalize_domain('NO WEBSITE') d, public.normalize_domain('NO WEBSITE (social only) https://x.com') e`)
+    expect(d).toBeNull(); expect(e).toBeNull()
+  })
+})
+
+describe('lead category overview', () => {
+  it('counts by category for the caller and requires a signed-in user', async () => {
+    const rows = await asUser(t.salesA, `select * from public.lead_category_overview('call')`)
+    expect(Array.isArray(rows)).toBe(true)
+    await rejects(asUser(null, `select * from public.lead_category_overview('call')`), /permission denied/)
   })
 })

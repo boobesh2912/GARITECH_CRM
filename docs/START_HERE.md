@@ -29,7 +29,7 @@ Written for someone who has never touched a database. Follow it top to bottom. E
 
    | your database is now at version | latest version | status |
    |---|---|---|
-   | 14 | 14 | ✅ UP TO DATE |
+   | 16 | 16 | ✅ UP TO DATE |
 
    **That ✅ is your proof it worked.** It doesn't matter if you already ran older files — this file skips what you already have.
 
@@ -45,13 +45,11 @@ Written for someone who has never touched a database. Follow it top to bottom. E
 
 **First check:** open **Sales CRM**. Do you already see ~211 leads (because you ran `leads_import.sql` earlier)? Then **skip 3A** and go to 3B.
 
-**3A — Calling leads (211, from your Google Maps lists)**
-1. In our chat, download **`leads_clean.csv`** (click the file card → download; it lands in your **Downloads** folder).
-2. App → **Sales CRM → Import** (button top-right) → click the dashed box → choose `leads_clean.csv`.
-3. The columns match automatically. Leave **Stage after import = Ready to Call**. Set **Owner of imported leads = Unassigned**.
-4. Click **Check rows & duplicates** → all rows should show a green **New** badge.
-5. Keep **"Import a 10-row sample first"** ticked → click **Import 10 leads**. Open Sales CRM and look at them.
-6. Go back to Import, choose the file again, untick the sample box → import the rest.
+**3A — Calling leads (about 700, already sorted into clean categories)**
+1. In our chat, download **`leads_sync.sql`** (the file I send you each time you share a lead list).
+2. Supabase → **SQL Editor → New query** → open the file → Ctrl+A, Ctrl+C → paste → **Run**. It is safe to run again and never deletes leads or call history.
+3. At the bottom you get a table: **category → number of leads**. Then open **Sales CRM**: the category cards at the top show how many are left to call in each. Tap one to filter.
+*(Don't use the in-app Import for these; the sync file also fixes categories of leads you already have.)*
 
 **3B — LinkedIn people (298, from your LinkedIn tab)**
 1. Download **`linkedin_prospects.csv`** from our chat.
@@ -131,7 +129,7 @@ Everyone gets a daily picture + line on their dashboard and a full wall at **Mot
 
 **You (founder), one-time setup — Settings → Alerts 🔔:**
 1. Supabase → **Database → Extensions** → search `pg_net` → switch on.
-2. Re-run `setup_latest.sql` (STEP 1) so the database is at version 14.
+2. Re-run `setup_latest.sql` (STEP 1) so the database is at version 16.
 3. In the app: **Settings → Alerts → Create keys**. Copy the **private key** shown (only shown once).
 4. Supabase → **Edge Functions → Deploy a new function → Via Editor**, name it `send-push`, paste the code from `supabase/functions/send-push/index.ts` on GitHub (open → Raw → copy all), **Deploy**. In the function's settings turn **Verify JWT off**.
 5. Supabase → **Edge Functions → Secrets** → add `VAPID_PRIVATE_KEY` = the private key from step 3.

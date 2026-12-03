@@ -1,6 +1,7 @@
 # Changelog
 
 ## 0.6.0 — 2026-12-03
+- Migrations 0015–0016: real-hostname check for websites ("NO WEBSITE" no longer matches everything), per-category lead overview. `scripts/leads-to-sql.py` + `docs/LEADS.md`: one re-runnable, categorised lead sync.
 - Migration 0014: Google Maps/social links no longer count as "same website" duplicates; importer never maps a Maps URL column to Website.
 - Sales CRM list: clickable phone numbers, "I called" button (records the call under the signed-in person, asks what happened), "Last called by" on every lead.
 - Migration 0012: `log_calls_batch` (bulk + on-behalf call logging, permission `calls.log_for_others` for co-founder/manager/founder),

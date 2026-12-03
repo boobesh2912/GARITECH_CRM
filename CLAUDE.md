@@ -13,6 +13,9 @@ Source of truth for scope: `docs/PRD.md`. Current state and next task: `DEVELOPM
 - No fake modules, no mock data in production paths. Test fixtures stay under `tests/`.
 - Keep metric definitions honest (attempts ≠ unique leads ≠ connected ≠ conversions). See DATABASE.md.
 
+## Lead files (standing practice)
+When the user shares lead files in chat, run `scripts/leads-to-sql.py` (see `docs/LEADS.md`) and send back ONE `leads_sync.sql` (+ `leads_master.csv`, `excluded.csv`). Never delete leads/calls; keep categories clean; lead data stays out of git (`data/`).
+
 ## Commands
 - `npm run check` — typecheck, lint, unit tests, build
 - `npm run db:local` then `npm run test:db` — RLS/workflow tests against local Postgres 16 (uses `tests/db/supabase-shim.sql`)
