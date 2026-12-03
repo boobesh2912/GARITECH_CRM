@@ -1,12 +1,24 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react'
 
+/** An open tab asking for a page file that a newer deploy replaced: one reload fixes it. */
+export function reloadOnceForNewVersion(message: string): boolean {
+  if (!/dynamically imported module|Importing a module script failed|error loading dynamically/i.test(message)) return false
+  try {
+    const last = Number(sessionStorage.getItem('gthq-reloaded') ?? 0)
+    if (Date.now() - last < 30_000) return false
+    sessionStorage.setItem('gthq-reloaded', String(Date.now()))
+  } catch { /* storage unavailable: still try once */ }
+  window.location.reload()
+  return true
+}
+
 interface State { error: Error | null }
 
 /** Last line of defence: show a readable message instead of a blank page. */
 export class ErrorBoundary extends Component<{ children: ReactNode }, State> {
   state: State = { error: null }
   static getDerivedStateFromError(error: Error): State { return { error } }
-  componentDidCatch(error: Error, info: ErrorInfo) { console.error('UI crashed:', error, info.componentStack) }
+  componentDidCatch(error: Error, info: ErrorInfo) { if (reloadOnceForNewVersion(error.message)) return; console.error('UI crashed:', error, info.componentStack) }
   render() {
     if (!this.state.error) return this.props.children
     return (
