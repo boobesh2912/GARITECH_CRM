@@ -206,7 +206,7 @@ export function LeadFormPage() {
                 <Field label="Owner">
                   {(fid) => (
                     <Select id={fid} {...bind('owner_id')}>
-                      <option value="">Unassigned</option>
+                      <option value="">Open to anyone (no owner)</option>
                       {activePeople.map((p) => <option key={p.id} value={p.id}>{p.full_name}</option>)}
                     </Select>
                   )}

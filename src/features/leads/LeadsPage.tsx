@@ -22,7 +22,7 @@ import { BOARD_LIMIT, buildLeadQuery, emptyLeadFilters, LEADS_PAGE_SIZE, useLead
 import { CallPriorityBadge, StageBadge } from './ui'
 
 type View = 'list' | 'board'
-function useFilters(fixedChannel?: 'linkedin'): [LeadFilters, (f: Partial<LeadFilters>) => void, number, (p: number) => void, View, (v: View) => void] {
+function useFilters(fixedChannel: 'call' | 'linkedin'): [LeadFilters, (f: Partial<LeadFilters>) => void, number, (p: number) => void, View, (v: View) => void] {
   const [params, setParams] = useSearchParams()
   const filters: LeadFilters = {
     search: params.get('q') ?? '',
@@ -81,7 +81,7 @@ export function LeadsPage({ channel }: { channel?: 'linkedin' } = {}) {
   const { profile, can } = useAuth()
   const toast = useToast()
   const navigate = useNavigate()
-  const [filters, setFilters, page, setPage, view, setView] = useFilters(channel)
+  const [filters, setFilters, page, setPage, view, setView] = useFilters(channel ?? 'call')
   const [searchDraft, setSearchDraft] = useState(filters.search)
   const [showFilters, setShowFilters] = useState(Boolean(filters.stage || filters.owner || filters.source || filters.industry || filters.followUp || filters.priority || filters.archived))
   const [exporting, setExporting] = useState(false)
@@ -99,7 +99,7 @@ export function LeadsPage({ channel }: { channel?: 'linkedin' } = {}) {
   const { data: industries } = useLookups('industry')
   const { data: directory } = useDirectory()
   const nameOf = useNameOf()
-  const activeFilterCount = [filters.stage, filters.owner, filters.source, filters.industry, filters.followUp, filters.priority, isLinkedIn ? '' : filters.channel, filters.archived ? '1' : ''].filter(Boolean).length
+  const activeFilterCount = [filters.stage, filters.owner, filters.source, filters.industry, filters.followUp, filters.priority, filters.archived ? '1' : ''].filter(Boolean).length
 
   async function exportCsv() {
     setExporting(true)
@@ -135,7 +135,7 @@ export function LeadsPage({ channel }: { channel?: 'linkedin' } = {}) {
   return (
     <div>
       <PageHeader
-        title={isLinkedIn ? 'LinkedIn outreach 🤝' : 'Sales CRM'}
+        title={isLinkedIn ? 'LinkedIn outreach 🤝' : 'Sales CRM · Calling leads 📞'}
         subtitle={data ? `${data.total} ${filters.archived ? 'archived ' : ''}lead${data.total === 1 ? '' : 's'}${activeFilterCount || filters.search ? ' match your filters' : ''}` : 'Leads and prospects'}
         actions={<>
           {can('leads.import') && <ButtonLink to={isLinkedIn ? '/leads/import?channel=linkedin' : '/leads/import'} variant="secondary"><Upload className="size-4" /> Import</ButtonLink>}
@@ -173,7 +173,7 @@ export function LeadsPage({ channel }: { channel?: 'linkedin' } = {}) {
             <Select aria-label="Owner" value={filters.owner} onChange={(e) => setFilters({ owner: e.target.value })}>
               <option value="">Any owner</option>
               <option value="me">My leads</option>
-              <option value="unassigned">Unassigned</option>
+              <option value="unassigned">Open to anyone</option>
               {directory?.list.filter((p) => p.status === 'active').map((p) => <option key={p.id} value={p.id}>{p.full_name}</option>)}
             </Select>
             <Select aria-label="Follow-up" value={filters.followUp} onChange={(e) => setFilters({ followUp: e.target.value as LeadFilters['followUp'] })}>
@@ -190,11 +190,6 @@ export function LeadsPage({ channel }: { channel?: 'linkedin' } = {}) {
               <option value="">All industries</option>
               {industries?.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
             </Select>
-            {!isLinkedIn && (
-              <Select aria-label="Channel" value={filters.channel} onChange={(e) => setFilters({ channel: e.target.value as LeadFilters['channel'] })}>
-                <option value="">All channels</option><option value="call">Cold calling</option><option value="linkedin">LinkedIn</option>
-              </Select>
-            )}
             <Select aria-label="Priority" value={filters.priority} onChange={(e) => setFilters({ priority: e.target.value as LeadFilters['priority'] })}>
               <option value="">Any priority</option>
               <option value="1">🔥 Hot</option><option value="2">Warm</option><option value="3">Normal</option>
@@ -279,7 +274,7 @@ export function LeadsPage({ channel }: { channel?: 'linkedin' } = {}) {
                         <div className="mt-1 flex flex-wrap gap-1"><CallPriorityBadge priority={l.call_priority} />{l.do_not_contact && <Badge tone="red">Do not contact</Badge>}</div>
                       </td>
                       <td className="px-4 py-3"><StageBadge stageKey={l.stage_key} /></td>
-                      <td className="px-4 py-3 text-slate-700">{l.owner_id ? nameOf(l.owner_id) : <span className="text-slate-400">Unassigned</span>}</td>
+                      <td className="px-4 py-3 text-slate-700">{l.owner_id ? nameOf(l.owner_id) : <span className="text-slate-400">Open to anyone</span>}</td>
                       <td className="px-4 py-3 text-slate-700" onClick={(e) => e.stopPropagation()}>
                         {lastCalls.data?.get(l.id) ? <CalledBy last={lastCalls.data.get(l.id)} name={nameOf(lastCalls.data.get(l.id)!.caller_id)} /> : l.last_contacted_at ? formatRelative(l.last_contacted_at) : <span className="text-slate-400">Never</span>}
                         {can('calls.log') && !isLinkedIn && !l.do_not_contact && <button type="button" onClick={() => setCalledLead(l)} className="mt-1 block rounded-full bg-navy-900 px-3 py-1 text-xs font-medium text-white hover:bg-navy-800">✓ I called</button>}
@@ -331,7 +326,7 @@ function LeadBoard({ rows, nameOf, stages, canMoveAny, meId, onMove }: {
             {l.do_not_contact && <Badge tone="red">DNC</Badge>}
           </div>
           <div className="mt-2 flex items-center justify-between gap-2 text-xs">
-            <span className="truncate text-slate-500">{l.owner_id ? nameOf(l.owner_id) : 'Unassigned'}</span>
+            <span className="truncate text-slate-500">{l.owner_id ? nameOf(l.owner_id) : 'Open to anyone'}</span>
             {l.next_follow_up_at && <FollowUpCell at={l.next_follow_up_at} />}
           </div>
         </div>
@@ -351,7 +346,7 @@ function LeadCard({ lead: l, ownerName, last, lastName, onCalled }: { lead: Lead
           <CallPriorityBadge priority={l.call_priority} />
           {l.do_not_contact && <Badge tone="red">DNC</Badge>}
         </div>
-        <p className="mt-0.5 truncate text-xs text-slate-500">{(l.channel === 'linkedin' ? [l.headline] : [l.contact_person, l.city]).filter(Boolean).join(' · ') || '—'} · {l.owner_id ? ownerName : 'Unassigned'}</p>
+        <p className="mt-0.5 truncate text-xs text-slate-500">{(l.channel === 'linkedin' ? [l.headline] : [l.contact_person, l.city]).filter(Boolean).join(' · ') || '—'} · {l.owner_id ? ownerName : 'Open to anyone'}</p>
         <p className="mt-1 text-xs"><FollowUpCell at={l.next_follow_up_at} /></p>
         <CalledBy last={last} name={lastName} />
       </Link>

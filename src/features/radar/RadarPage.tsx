@@ -51,7 +51,7 @@ export function RadarPage() {
           <Decision icon={UserCheck} label="New people to approve" count={d.pending_people} to="/people" />
           <Decision icon={ClipboardCheck} label="Task assignments to approve" count={d.task_assignments} to="/tasks" />
           <Decision icon={ClipboardCheck} label="Submissions to review" count={d.awaiting_review} to="/tasks?view=review" />
-          <Decision icon={UserPlus} label="Hot leads with no owner" count={d.unassigned_hot_leads} to="/leads?owner=unassigned&priority=1" hot />
+          <Decision icon={UserPlus} label="Hot leads nobody has taken" count={d.unassigned_hot_leads} to="/leads?owner=unassigned&priority=1" hot />
           <Decision icon={CalendarClock} label="Forgot to check out" count={d.forgotten_checkouts} to="/attendance" hot />
         </div>
       </section>
@@ -76,7 +76,7 @@ export function RadarPage() {
               {r.hot_stale.map((l) => (
                 <li key={l.id}>
                   <Link to={`/leads/${l.id}`} className="flex items-center justify-between gap-3 px-4 py-2.5 text-sm hover:bg-slate-50">
-                    <span className="min-w-0"><span className="block truncate font-medium text-navy-950">{l.name}</span><span className="text-xs text-slate-500">{l.owner ?? 'Unassigned'} · {l.stage_key.replace(/_/g, ' ')}</span></span>
+                    <span className="min-w-0"><span className="block truncate font-medium text-navy-950">{l.name}</span><span className="text-xs text-slate-500">{l.owner ?? 'Open to anyone'} · {l.stage_key.replace(/_/g, ' ')}</span></span>
                     <span className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-red-700"><Flame className="size-3.5" aria-hidden />{l.days_quiet}d quiet</span>
                   </Link>
                 </li>

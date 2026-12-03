@@ -92,6 +92,7 @@ export function DashboardPage() {
           </div>
         )}
       />
+      <div className="mb-5"><TeamBoard /></div>
       <RadarTeaser />
       {can('calls.log') && (
         <Link to="/queue" className="mb-5 flex items-center justify-between gap-3 rounded-2xl bg-linear-to-r from-navy-900 to-navy-700 px-5 py-4 text-white shadow-sm hover:opacity-95">
@@ -102,7 +103,7 @@ export function DashboardPage() {
       <div className="mb-5"><PushCard compact /></div>
       <div className="mb-5 grid gap-3 lg:grid-cols-2"><FuelCard /><CheckInCard /></div>
       <div className="mb-5"><MyProgressCard /></div>
-      <div className="mb-5 grid gap-5 lg:grid-cols-2"><WinsFeed /><TeamBoard /></div>
+      <div className="mb-5"><WinsFeed /></div>
       <div className="mb-5"><MoneySnapshot /></div>
       {isLoading ? <PageLoader /> : error ? <Card><ErrorState message={errorMessage(error)} onRetry={() => void refetch()} /></Card> : m && (
         <div className={cn('space-y-5 transition-opacity', isFetching && 'opacity-70')}>
@@ -127,7 +128,7 @@ function AttentionStrip({ m, hasSales, scope }: { m: DashboardMetrics; hasSales:
     items.push({ icon: Hourglass, label: 'Awaiting your approval', count: m.tasks.awaiting_approval, to: '/tasks' })
     items.push({ icon: ClipboardCheck, label: 'Submitted for review', count: m.tasks.submitted, to: '/tasks' })
   }
-  if (hasSales && scope === 'team') items.push({ icon: UserPlus, label: 'Unassigned leads', count: m.leads.unassigned, to: '/leads?owner=unassigned' })
+  if (hasSales && scope === 'team') items.push({ icon: UserPlus, label: 'Open leads (anyone can call)', count: m.leads.unassigned, to: '/leads?owner=unassigned' })
   return (
     <section aria-label="Needs attention" className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
       {items.map((i) => (

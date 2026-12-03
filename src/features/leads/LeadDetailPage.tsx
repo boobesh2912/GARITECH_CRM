@@ -92,7 +92,7 @@ export function LeadDetailPage() {
             <InterestBadge level={lead.interest_level} />
             {lead.do_not_contact && <Badge tone="red">Do not contact</Badge>}
             {lead.archived_at && <Badge tone="neutral">Archived</Badge>}
-            <span className="text-slate-500">Owner: {lead.owner_id ? nameOf(lead.owner_id) : 'Unassigned'}</span>
+            <span className="text-slate-500">Owner: {lead.owner_id ? nameOf(lead.owner_id) : 'Open to anyone'}</span>
           </span>
         )}
         actions={<>
@@ -324,7 +324,7 @@ function AssignLeadDialog({ lead, onClose, claimOnly }: { lead: Lead; onClose: (
           <Field label="Owner">
             {(id) => (
               <Select id={id} value={owner} onChange={(e) => setOwner(e.target.value)}>
-                <option value="">Unassigned</option>
+                <option value="">Open to anyone (no owner)</option>
                 {directory?.list.filter((p) => p.status === 'active').map((p) => <option key={p.id} value={p.id}>{p.full_name}</option>)}
               </Select>
             )}

@@ -233,7 +233,7 @@ export function ImportLeadsPage() {
                   {(id) => (
                     <Select id={id} value={owner} onChange={(e) => setOwner(e.target.value)}>
                       <option value={profile!.id}>Me</option>
-                      <option value="">Unassigned</option>
+                      <option value="">Open to anyone (no owner)</option>
                       {can('leads.assign') && directory?.list.filter((p) => p.status === 'active' && p.id !== profile!.id).map((p) => <option key={p.id} value={p.id}>{p.full_name}</option>)}
                     </Select>
                   )}
