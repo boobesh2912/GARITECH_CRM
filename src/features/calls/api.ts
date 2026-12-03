@@ -1,4 +1,4 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '@/lib/supabase'
 import { unwrap } from '@/lib/queries'
 
@@ -52,6 +52,23 @@ export function useLogCallsBatch() {
       unwrap(await supabase.rpc('log_calls_batch', { p_caller: a.callerId, p_calls: a.calls })) as { inserted: number; skipped: number },
     onSuccess: () => {
       for (const k of ['leads', 'lead', 'calls', 'follow_ups', 'dashboard', 'engage', 'queue']) void qc.invalidateQueries({ queryKey: [k] })
+    },
+  })
+}
+
+export interface LastCall { lead_id: string; caller_id: string; called_at: string; outcome_key: string }
+
+/** Latest call on each of the given leads (who called, when, what happened). */
+export function useLastCalls(leadIds: string[]) {
+  const key = [...leadIds].sort().join(',')
+  return useQuery({
+    queryKey: ['calls', 'last', key], enabled: leadIds.length > 0,
+    queryFn: async () => {
+      const rows = unwrap(await supabase.from('call_activities').select('lead_id, caller_id, called_at, outcome_key')
+        .in('lead_id', leadIds).order('called_at', { ascending: false }).limit(leadIds.length * 5)) as LastCall[]
+      const m = new Map<string, LastCall>()
+      for (const r of rows) if (!m.has(r.lead_id)) m.set(r.lead_id, r)
+      return m
     },
   })
 }

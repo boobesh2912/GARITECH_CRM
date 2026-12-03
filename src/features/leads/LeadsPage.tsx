@@ -1,5 +1,7 @@
 import { useMemo, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { CalledDialog } from '@/features/calls/CalledDialog'
+import { useLastCalls, type LastCall } from '@/features/calls/api'
 import { Download, Filter, KanbanSquare, List, Phone, Plus, Search, Star, Upload } from 'lucide-react'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { downloadCsv, toCsv } from '@/lib/csv'
@@ -89,6 +91,8 @@ export function LeadsPage({ channel }: { channel?: 'linkedin' } = {}) {
   const boardQ = useLeadBoard(filters, profile!.id, dayBounds, view === 'board')
   const { data, isLoading, error, refetch, isFetching } = view === 'board' ? boardQ : listQ
   const moveStage = useMoveLeadStage()
+  const [calledLead, setCalledLead] = useState<LeadListRow | null>(null)
+  const lastCalls = useLastCalls((view === 'list' ? (listQ.data?.rows ?? []) : []).map((r) => r.id))
   const { data: stages } = useStages()
   const channelStages = (stages ?? []).filter((s) => !filters.channel || stageInChannel(s, filters.channel))
   const { data: sources } = useLookups('lead_source')
@@ -250,7 +254,7 @@ export function LeadsPage({ channel }: { channel?: 'linkedin' } = {}) {
           <>
             {/* Mobile cards */}
             <ul className="divide-y divide-slate-100 md:hidden">
-              {rows.map((l) => <LeadCard key={l.id} lead={l} ownerName={nameOf(l.owner_id)} />)}
+              {rows.map((l) => <LeadCard key={l.id} lead={l} ownerName={nameOf(l.owner_id)} last={lastCalls.data?.get(l.id)} lastName={nameOf(lastCalls.data?.get(l.id)?.caller_id)} onCalled={can('calls.log') && !isLinkedIn ? () => setCalledLead(l) : undefined} />)}
             </ul>
             {/* Desktop table */}
             <div className="hidden overflow-x-auto md:block">
@@ -260,7 +264,7 @@ export function LeadsPage({ channel }: { channel?: 'linkedin' } = {}) {
                     <th scope="col" className="px-4 py-3">Lead</th>
                     <th scope="col" className="px-4 py-3">Stage</th>
                     <th scope="col" className="px-4 py-3">Owner</th>
-                    <th scope="col" className="px-4 py-3">Last contacted</th>
+                    <th scope="col" className="px-4 py-3">Last called by</th>
                     <th scope="col" className="px-4 py-3">Next follow-up</th>
                     <th scope="col" className="px-4 py-3">Added</th>
                   </tr>
@@ -270,12 +274,16 @@ export function LeadsPage({ channel }: { channel?: 'linkedin' } = {}) {
                     <tr key={l.id} className="cursor-pointer hover:bg-slate-50" onClick={() => navigate(`/leads/${l.id}`)}>
                       <td className="px-4 py-3">
                         <Link to={`/leads/${l.id}`} className="font-medium text-navy-950 hover:underline" onClick={(e) => e.stopPropagation()}>{l.business_name}</Link>
-                        <div className="text-xs text-slate-500">{(l.channel === 'linkedin' ? [l.headline, l.company] : [l.contact_person, l.city, l.phone]).filter(Boolean).join(' · ') || '—'}</div>
+                        <div className="text-xs text-slate-500">{(l.channel === 'linkedin' ? [l.headline, l.company] : [l.contact_person, l.city]).filter(Boolean).join(' · ') || '—'}
+                          {l.channel !== 'linkedin' && telHref(l.phone) && !l.do_not_contact && <>{(l.contact_person || l.city) && ' · '}<a href={telHref(l.phone)!} onClick={(e) => e.stopPropagation()} className="font-medium text-emerald-700 hover:underline">📞 {l.phone}</a></>}</div>
                         <div className="mt-1 flex flex-wrap gap-1"><CallPriorityBadge priority={l.call_priority} />{l.do_not_contact && <Badge tone="red">Do not contact</Badge>}</div>
                       </td>
                       <td className="px-4 py-3"><StageBadge stageKey={l.stage_key} /></td>
                       <td className="px-4 py-3 text-slate-700">{l.owner_id ? nameOf(l.owner_id) : <span className="text-slate-400">Unassigned</span>}</td>
-                      <td className="px-4 py-3 text-slate-700">{l.last_contacted_at ? formatRelative(l.last_contacted_at) : <span className="text-slate-400">Never</span>}</td>
+                      <td className="px-4 py-3 text-slate-700" onClick={(e) => e.stopPropagation()}>
+                        {lastCalls.data?.get(l.id) ? <CalledBy last={lastCalls.data.get(l.id)} name={nameOf(lastCalls.data.get(l.id)!.caller_id)} /> : l.last_contacted_at ? formatRelative(l.last_contacted_at) : <span className="text-slate-400">Never</span>}
+                        {can('calls.log') && !isLinkedIn && !l.do_not_contact && <button type="button" onClick={() => setCalledLead(l)} className="mt-1 block rounded-full bg-navy-900 px-3 py-1 text-xs font-medium text-white hover:bg-navy-800">✓ I called</button>}
+                      </td>
                       <td className="px-4 py-3"><FollowUpCell at={l.next_follow_up_at} /></td>
                       <td className="px-4 py-3 text-slate-500">{formatDate(l.created_at)}</td>
                     </tr>
@@ -287,8 +295,15 @@ export function LeadsPage({ channel }: { channel?: 'linkedin' } = {}) {
           </>
         )}
       </Card>}
+      <CalledDialog lead={calledLead} onClose={() => setCalledLead(null)} />
     </div>
   )
+}
+
+function CalledBy({ last, name }: { last?: LastCall; name: string }) {
+  if (!last) return null
+  const label = last.outcome_key.replace(/_/g, ' ')
+  return <p className="text-xs text-slate-600">📞 <strong>{name}</strong> · {formatRelative(last.called_at)} <span className="text-slate-400">({label})</span></p>
 }
 
 function LeadBoard({ rows, nameOf, stages, canMoveAny, meId, onMove }: {
@@ -325,7 +340,7 @@ function LeadBoard({ rows, nameOf, stages, canMoveAny, meId, onMove }: {
   )
 }
 
-function LeadCard({ lead: l, ownerName }: { lead: LeadListRow; ownerName: string }) {
+function LeadCard({ lead: l, ownerName, last, lastName, onCalled }: { lead: LeadListRow; ownerName: string; last?: LastCall; lastName: string; onCalled?: () => void }) {
   const tel = telHref(l.phone)
   return (
     <li className="flex items-start gap-3 px-4 py-3">
@@ -338,12 +353,16 @@ function LeadCard({ lead: l, ownerName }: { lead: LeadListRow; ownerName: string
         </div>
         <p className="mt-0.5 truncate text-xs text-slate-500">{(l.channel === 'linkedin' ? [l.headline] : [l.contact_person, l.city]).filter(Boolean).join(' · ') || '—'} · {l.owner_id ? ownerName : 'Unassigned'}</p>
         <p className="mt-1 text-xs"><FollowUpCell at={l.next_follow_up_at} /></p>
+        <CalledBy last={last} name={lastName} />
       </Link>
-      {tel && !l.do_not_contact && (
-        <a href={tel} className="rounded-full bg-emerald-50 p-3 text-emerald-700 ring-1 ring-emerald-200" aria-label={`Call ${l.business_name}`}>
-          <Phone className="size-5" />
-        </a>
-      )}
+      <div className="flex flex-col items-center gap-1.5">
+        {tel && !l.do_not_contact && (
+          <a href={tel} className="rounded-full bg-emerald-50 p-3 text-emerald-700 ring-1 ring-emerald-200" aria-label={`Call ${l.business_name}`}>
+            <Phone className="size-5" />
+          </a>
+        )}
+        {onCalled && !l.do_not_contact && <button type="button" onClick={onCalled} className="rounded-full bg-navy-900 px-2.5 py-1 text-[11px] font-medium text-white">I called</button>}
+      </div>
     </li>
   )
 }

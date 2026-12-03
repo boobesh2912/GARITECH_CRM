@@ -1,6 +1,7 @@
 # Changelog
 
 ## 0.6.0 — 2026-12-03
+- Sales CRM list: clickable phone numbers, "I called" button (records the call under the signed-in person, asks what happened), "Last called by" on every lead.
 - Migration 0012: `log_calls_batch` (bulk + on-behalf call logging, permission `calls.log_for_others` for co-founder/manager/founder),
   web-push tables/RPCs, trigger handing each notification to the `send-push` Edge Function (guarded `pg_net`).
 - UI: Call queue (one-tap outcomes), "Log several calls" dialog, dashboard "Start calling", install/alerts card, founder Alerts setup, push-capable service worker, manifest shortcuts.

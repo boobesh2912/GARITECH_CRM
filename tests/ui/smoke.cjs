@@ -148,6 +148,7 @@ const SCREENS = [
   ['register', '/register', false],
   ['dashboard', '/', true],
   ['leads', '/leads', true],
+  ['leads-called', '/leads', true, null, async (page) => { await page.getByRole('button', { name: /I called/ }).first().click(); await page.getByRole('button', { name: 'Not attended' }).click(); await page.waitForSelector('text=When did you call?', { timeout: 3000 }) }],
   ['lead-detail', `/leads/${leads[0].id}`, true],
   ['lead-new', '/leads/new', true],
   ['import', '/leads/import', true],
