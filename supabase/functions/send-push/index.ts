@@ -4,6 +4,9 @@
 // Secrets needed (Supabase → Edge Functions → Secrets): VAPID_PRIVATE_KEY. Supabase fills SUPABASE_URL and
 // SUPABASE_SERVICE_ROLE_KEY in automatically. Deploy with "Verify JWT" OFF (the shared secret protects it).
 
+import { createClient } from 'npm:@supabase/supabase-js@2'
+import webpush from 'npm:web-push@3.6.7'
+
 export interface PushPayload { notification_id: string; recipient_id: string; title: string; body?: string | null; link?: string | null; kind?: string }
 
 /** Constant-time string comparison. */
@@ -59,10 +62,7 @@ export async function handle(req: Request, deps: {
 const g = globalThis as unknown as { Deno?: { env: { get(k: string): string | undefined }; serve(h: (r: Request) => Promise<Response>): void } }
 if (g.Deno) {
   const Deno = g.Deno
-  const dyn = (spec: string) => import(/* @vite-ignore */ spec)
   Deno.serve(async (req) => {
-    const { createClient } = await dyn('npm:@supabase/supabase-js@2')
-    const webpush = (await dyn('npm:web-push@3.6.7')).default
     const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } })
     const { data: cfg } = await db.from('push_config').select('public_key, webhook_secret, site_url, enabled').eq('id', true).maybeSingle()
     const privateKey = Deno.env.get('VAPID_PRIVATE_KEY')

@@ -15,5 +15,5 @@
     "noUncheckedIndexedAccess": false,
     "verbatimModuleSyntax": true
   },
-  "include": ["vite.config.ts", "vitest.config.ts", "tests", "scripts/**/*.ts"]
+  "include": ["vite.config.ts", "vitest.config.ts", "tests", "scripts/**/*.ts", "supabase/functions/**/*.d.ts"]
 }
