@@ -101,7 +101,9 @@ const TABLES = {
   audit_logs: [], permissions: allPerms.map((k) => ({ key: k, category: k.split('.')[0], description: k })), role_permissions: [],
 }
 const RPC = {
-  schema_version: 16,
+  schema_version: 17,
+  action_inbox: [{ call_id: 'c1', lead_id: 'l1', business_name: 'Glow Skin Clinic', phone: '9876543210', caller_id: 'u1', caller_name: 'Intern One', called_at: new Date().toISOString(), outcome_key: 'requested_pricing', outcome_label: 'Requested pricing', notes: 'Wants the pricing PDF', next_action: 'Send pricing on WhatsApp', urgency: 1, waiting_hours: 3, done_at: null, done_by_name: null, done_note: null }],
+  team_call_summary: [{ profile_id: 'u1', full_name: 'Intern One', day: '2026-12-07', calls: 12, connected: 4, interested: 2, first_call: new Date().toISOString(), last_call: new Date().toISOString(), first_check_in: new Date().toISOString(), last_check_out: null, minutes_in: 190 }],
   lead_category_overview: [{ industry_id: "i1", label: "Dermatology & Skin", total: 77, uncalled: 70, called: 7, interested: 2 }, { industry_id: "i2", label: "Dental", total: 73, uncalled: 73, called: 0, interested: 0 }],
   get_push_public_key: null, push_status: { configured: false, enabled: false, people: 0, devices: 0, net_available: true },
   invoice_summary: { billed_paise: 434000, collected_paise: 274000, outstanding_paise: 160000, overdue_paise: 160000, overdue_count: 1, draft_count: 1, paid_count: 1 },
@@ -155,6 +157,8 @@ const SCREENS = [
   ['import', '/leads/import', true],
   ['calls', '/calls', true],
   ['queue', '/queue', true],
+  ['inbox', '/inbox', true],
+  ['team-activity', '/team-activity', true],
   ['log-several', '/calls', true, null, async (page) => { await page.getByRole('button', { name: 'Log several calls' }).click(); await page.waitForSelector('text=Add another call', { timeout: 3000 }) }],
   ['settings-alerts', '/settings', true, null, async (page) => { await page.getByRole('tab', { name: /Alerts/ }).click(); await page.waitForSelector('text=one-time setup', { timeout: 3000 }) }],
   ['notifications', '/notifications', true],

@@ -14,3 +14,4 @@
 20261204000014_ignore_shared_domains.sql	public.normalize_domain('https://www.google.com/maps/place/x') is null
 20261204000015_domain_must_be_real.sql	public.normalize_domain('NO WEBSITE') is null
 20261204000016_category_overview.sql	to_regprocedure('public.lead_category_overview(text)') is not null
+20261207000017_team_activity_requests.sql	to_regclass('public.call_actions') is not null

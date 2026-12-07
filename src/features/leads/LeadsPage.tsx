@@ -11,7 +11,7 @@ import { LinkedInStats } from './LinkedInStats'
 import { errorMessage } from '@/lib/errors'
 import { formatDate, formatDateTime, formatRelative } from '@/lib/format'
 import { telHref } from '@/lib/normalize'
-import { labelOf, stageInChannel, useDirectory, useLookups, useNameOf, useStages } from '@/lib/queries'
+import { labelOf, stageInChannel, useDirectory, useLookups, useNameOf, useOutcomes, useStages } from '@/lib/queries'
 import { supabase } from '@/lib/supabase'
 import { Button, ButtonLink } from '@/components/ui/Button'
 import { Badge, Card, EmptyState, ErrorState, PageHeader, Pagination } from '@/components/ui/display'
@@ -33,6 +33,9 @@ function useFilters(fixedChannel: 'call' | 'linkedin'): [LeadFilters, (f: Partia
     industry: params.get('industry') ?? '',
     followUp: (params.get('followUp') as LeadFilters['followUp']) ?? '',
     priority: (params.get('priority') as LeadFilters['priority']) ?? '',
+    calledBy: params.get('calledBy') ?? '',
+    lastOutcome: params.get('lastOutcome') ?? '',
+    called: (params.get('called') as LeadFilters['called']) ?? '',
     channel: fixedChannel ?? ((params.get('channel') as LeadFilters['channel']) ?? ''),
     sort: params.get('sort') === 'priority' ? 'priority' : 'new',
     archived: params.get('archived') === '1',
@@ -48,6 +51,9 @@ function useFilters(fixedChannel: 'call' | 'linkedin'): [LeadFilters, (f: Partia
     if (next.industry) p.set('industry', next.industry)
     if (next.followUp) p.set('followUp', next.followUp)
     if (next.priority) p.set('priority', next.priority)
+    if (next.calledBy) p.set('calledBy', next.calledBy)
+    if (next.lastOutcome) p.set('lastOutcome', next.lastOutcome)
+    if (next.called) p.set('called', next.called)
     if (!fixedChannel && next.channel) p.set('channel', next.channel)
     if (params.get('view') === 'list') p.set('view', 'list')
     if (next.sort === 'priority') p.set('sort', 'priority')
@@ -84,7 +90,7 @@ export function LeadsPage({ channel }: { channel?: 'linkedin' } = {}) {
   const navigate = useNavigate()
   const [filters, setFilters, page, setPage, view, setView] = useFilters(channel ?? 'call')
   const [searchDraft, setSearchDraft] = useState(filters.search)
-  const [showFilters, setShowFilters] = useState(Boolean(filters.stage || filters.owner || filters.source || filters.industry || filters.followUp || filters.priority || filters.archived))
+  const [showFilters, setShowFilters] = useState(Boolean(filters.stage || filters.owner || filters.source || filters.industry || filters.followUp || filters.priority || filters.calledBy || filters.lastOutcome || filters.called || filters.archived))
   const [exporting, setExporting] = useState(false)
   const today = useMemo(() => computeRange('today'), [])
   const dayBounds = { start: today.from.toISOString(), end: today.to.toISOString() }
@@ -98,9 +104,10 @@ export function LeadsPage({ channel }: { channel?: 'linkedin' } = {}) {
   const channelStages = (stages ?? []).filter((s) => !filters.channel || stageInChannel(s, filters.channel))
   const { data: sources } = useLookups('lead_source')
   const { data: industries } = useLookups('industry')
+  const { data: outcomes } = useOutcomes()
   const { data: directory } = useDirectory()
   const nameOf = useNameOf()
-  const activeFilterCount = [filters.stage, filters.owner, filters.source, filters.industry, filters.followUp, filters.priority, filters.archived ? '1' : ''].filter(Boolean).length
+  const activeFilterCount = [filters.stage, filters.owner, filters.source, filters.industry, filters.followUp, filters.priority, filters.calledBy, filters.lastOutcome, filters.called, filters.archived ? '1' : ''].filter(Boolean).length
 
   async function exportCsv() {
     setExporting(true)
@@ -182,6 +189,20 @@ export function LeadsPage({ channel }: { channel?: 'linkedin' } = {}) {
               <option value="overdue">Follow-up overdue</option>
               <option value="today">Follow-up today</option>
               <option value="none">No follow-up set</option>
+            </Select>
+            <Select aria-label="Called status" value={filters.called} onChange={(e) => setFilters({ called: e.target.value as LeadFilters['called'] })}>
+              <option value="">Called or not</option>
+              <option value="never">Never called</option>
+              <option value="yes">Already called</option>
+            </Select>
+            <Select aria-label="Last called by" value={filters.calledBy} onChange={(e) => setFilters({ calledBy: e.target.value })}>
+              <option value="">Last called by anyone</option>
+              {directory?.list.filter((p) => p.status === 'active').map((p) => <option key={p.id} value={p.id}>{p.full_name}</option>)}
+            </Select>
+            <Select aria-label="Last outcome" value={filters.lastOutcome} onChange={(e) => setFilters({ lastOutcome: e.target.value })}>
+              <option value="">Any last outcome</option>
+              <option value="__ask">Needs action (pricing, portfolio, call back…)</option>
+              {outcomes?.map((o) => <option key={o.key} value={o.key}>{o.label}</option>)}
             </Select>
             <Select aria-label="Source" value={filters.source} onChange={(e) => setFilters({ source: e.target.value })}>
               <option value="">All sources</option>

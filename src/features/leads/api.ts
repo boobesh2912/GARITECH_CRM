@@ -14,18 +14,21 @@ export interface LeadFilters {
   followUp: '' | 'overdue' | 'today' | 'none'
   priority: '' | '1' | '2' | '3'
   channel: '' | 'call' | 'linkedin'
+  calledBy: string
+  lastOutcome: string // '' | outcome key | '__ask' (any request/interest)
+  called: '' | 'never' | 'yes'
   sort: 'new' | 'priority'
   archived: boolean
 }
 
-export const emptyLeadFilters: LeadFilters = { search: '', stage: '', owner: '', source: '', industry: '', followUp: '', priority: '', channel: '', sort: 'new', archived: false }
+export const emptyLeadFilters: LeadFilters = { search: '', stage: '', owner: '', source: '', industry: '', followUp: '', priority: '', channel: '', calledBy: '', lastOutcome: '', called: '', sort: 'new', archived: false }
 
 export type LeadListRow = Pick<Lead,
   'id' | 'business_name' | 'contact_person' | 'phone' | 'city' | 'stage_key' | 'interest_level' | 'owner_id' |
-  'source_id' | 'industry_id' | 'last_contacted_at' | 'next_follow_up_at' | 'do_not_contact' | 'archived_at' | 'created_at' |
+  'source_id' | 'industry_id' | 'last_contacted_at' | 'last_call_at' | 'last_call_outcome' | 'last_caller_id' | 'next_follow_up_at' | 'do_not_contact' | 'archived_at' | 'created_at' |
   'call_priority' | 'call_order' | 'rating' | 'review_count' | 'service_area' | 'channel' | 'headline' | 'company'>
 
-const LIST_COLUMNS = 'id, business_name, contact_person, phone, city, stage_key, interest_level, owner_id, source_id, industry_id, last_contacted_at, next_follow_up_at, do_not_contact, archived_at, created_at, call_priority, call_order, rating, review_count, service_area, channel, headline, company'
+const LIST_COLUMNS = 'id, business_name, contact_person, phone, city, stage_key, interest_level, owner_id, source_id, industry_id, last_contacted_at, last_call_at, last_call_outcome, last_caller_id, next_follow_up_at, do_not_contact, archived_at, created_at, call_priority, call_order, rating, review_count, service_area, channel, headline, company'
 
 /** Escape user input for PostgREST `or=(…ilike…)` filters. */
 function ilikeTerm(s: string) {
@@ -46,6 +49,11 @@ export function buildLeadQuery(f: LeadFilters, userId: string, dayBounds: { star
   if (f.followUp === 'none') q = q.is('next_follow_up_at', null)
   if (f.priority) q = q.eq('call_priority', Number(f.priority))
   if (f.channel) q = q.eq('channel', f.channel)
+  if (f.calledBy) q = q.eq('last_caller_id', f.calledBy)
+  if (f.lastOutcome === '__ask') q = q.in('last_call_outcome', ['requested_pricing', 'requested_portfolio', 'meeting_booked', 'interested', 'call_back', 'follow_up_required'])
+  else if (f.lastOutcome) q = q.eq('last_call_outcome', f.lastOutcome)
+  if (f.called === 'never') q = q.is('last_call_at', null)
+  if (f.called === 'yes') q = q.not('last_call_at', 'is', null)
   const term = ilikeTerm(f.search)
   if (term) {
     const digits = term.replace(/\D/g, '')

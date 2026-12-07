@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.7.0 — 2026-12-07
+- Migration 0017: leads remember their last call (who/when/outcome); `action_inbox`, `mark_call_actioned`, `reopen_call_action` (intern requests, most urgent first); `team_call_summary` (per person per IST day: calls, connected, interested, first/last call, check-in/out).
+- UI: **Team activity** (founder/reports.view) and **Intern requests** inbox (leads.edit_all); Sales CRM filters: never/already called, last called by, last outcome incl. "needs action".
+
 ## 0.6.0 — 2026-12-03
 - Migrations 0015–0016: real-hostname check for websites ("NO WEBSITE" no longer matches everything), per-category lead overview. `scripts/leads-to-sql.py` + `docs/LEADS.md`: one re-runnable, categorised lead sync.
 - Migration 0014: Google Maps/social links no longer count as "same website" duplicates; importer never maps a Maps URL column to Website.

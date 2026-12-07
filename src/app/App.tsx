@@ -39,6 +39,8 @@ const InvoiceDetailPage = lazy(() => import('@/features/invoices/InvoiceDetailPa
 const PrintPage = lazy(() => import('@/features/invoices/PrintPage').then((m) => ({ default: m.PrintPage })))
 const FuelPage = lazy(() => import('@/features/fuel/FuelPage').then((m) => ({ default: m.FuelPage })))
 const MoneyPage = lazy(() => import('@/features/money/MoneyPage').then((m) => ({ default: m.MoneyPage })))
+const InboxPage = lazy(() => import('@/features/team/InboxPage').then((m) => ({ default: m.InboxPage })))
+const TeamActivityPage = lazy(() => import('@/features/team/TeamActivityPage').then((m) => ({ default: m.TeamActivityPage })))
 const AttendancePage = lazy(() => import('@/features/attendance/AttendancePage').then((m) => ({ default: m.AttendancePage })))
 const NotificationsPage = lazy(() => import('@/features/notifications/NotificationsPage').then((m) => ({ default: m.NotificationsPage })))
 
@@ -96,6 +98,8 @@ export function App() {
                     <Route path="invoices/:id/edit" element={<S><RequirePermission permission="invoices.manage"><InvoiceFormPage /></RequirePermission></S>} />
                     <Route path="fuel" element={<S><FuelPage /></S>} />
                     <Route path="money" element={<S><RequirePermission permission="finance.view"><MoneyPage /></RequirePermission></S>} />
+                    <Route path="inbox" element={<S><RequirePermission permission="leads.edit_all"><InboxPage /></RequirePermission></S>} />
+                    <Route path="team-activity" element={<S><RequirePermission permission="reports.view"><TeamActivityPage /></RequirePermission></S>} />
                     <Route path="attendance" element={<S><AttendancePage /></S>} />
                     <Route path="notifications" element={<S><NotificationsPage /></S>} />
                     <Route path="*" element={<NotFound />} />

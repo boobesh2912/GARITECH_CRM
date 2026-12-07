@@ -29,7 +29,7 @@ Written for someone who has never touched a database. Follow it top to bottom. E
 
    | your database is now at version | latest version | status |
    |---|---|---|
-   | 16 | 16 | ✅ UP TO DATE |
+   | 17 | 17 | ✅ UP TO DATE |
 
    **That ✅ is your proof it worked.** It doesn't matter if you already ran older files — this file skips what you already have.
 
@@ -129,7 +129,7 @@ Everyone gets a daily picture + line on their dashboard and a full wall at **Mot
 
 **You (founder), one-time setup — Settings → Alerts 🔔:**
 1. Supabase → **Database → Extensions** → search `pg_net` → switch on.
-2. Re-run `setup_latest.sql` (STEP 1) so the database is at version 16.
+2. Re-run `setup_latest.sql` (STEP 1) so the database is at version 17.
 3. In the app: **Settings → Alerts → Create keys**. Copy the **private key** shown (only shown once).
 4. Supabase → **Edge Functions → Deploy a new function → Via Editor**, name it `send-push`, paste the code from `supabase/functions/send-push/index.ts` on GitHub (open → Raw → copy all), **Deploy**. In the function's settings turn **Verify JWT off**.
 5. Supabase → **Edge Functions → Secrets** → add `VAPID_PRIVATE_KEY` = the private key from step 3.
@@ -172,3 +172,10 @@ Only the Founder and Co-founder roles can open it — it's blocked in the databa
 | Intern says "I can't see X" | They're probably still "Waiting for approval" (People → Activate) or X needs **Extra access**. |
 | Someone forgot to check out | Check-ins → **Close session** (set their real finish time). |
 | App says "Backend not configured" | Vercel → Settings → Environment Variables → check the two `VITE_SUPABASE_…` values → Redeploy. |
+
+---
+
+## STEP 4J — Watching your interns 👀
+- **Team activity** (left menu): per person per day — calls, connected, interested, first/last call time, check-in/out and time in. Click a name to see their individual call logs. (It shows check-ins from the Check-ins page, not raw Supabase sign-in times.)
+- **Intern requests** (left menu): everything interns flagged on calls — send pricing/portfolio, meeting booked, interested, call back, or any "next action" they typed — most urgent first, with their call notes. Do it, then tap **Mark done**.
+- **Sales CRM → Filters**: *Never called / Already called*, *Last called by*, *Last outcome* (or **Needs action**).

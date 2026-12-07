@@ -142,6 +142,9 @@ export interface Lead {
   lost_reason: string | null
   do_not_contact: boolean
   last_contacted_at: string | null
+  last_call_at: string | null
+  last_call_outcome: string | null
+  last_caller_id: string | null
   next_follow_up_at: string | null
   owner_id: string | null
   created_by: string

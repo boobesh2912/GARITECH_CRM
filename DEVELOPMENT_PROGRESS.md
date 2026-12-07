@@ -118,3 +118,7 @@ Release 4: Gemini assistant, automated summaries.
 - Invoice business details are not snapshotted per invoice: re-downloading an old invoice uses today's details.
 - Pinterest references could not be viewed (host blocked in the build session); art was drawn originally instead and uploads are supported.
 - Invoice payments are NOT merged into the Money board (avoids double counting the owner's opening entries); decide later whether to link them.
+
+## Session 3b — Founder visibility (0017)
+Team activity page, Intern requests inbox, extra lead filters, migration 0017 (+4 DB tests). Next: confirm with user after they run setup_latest.sql (→ 17).
+

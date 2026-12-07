@@ -87,3 +87,10 @@ Status: draft → sent → (void). Paid / part paid / overdue are derived (`paid
 - `push_config` (single row; no client access at all). Founder sets it via `set_push_config`, which also generates the webhook secret and clears old subscriptions.
 - `notifications_push` trigger → `net.http_post` to the Edge Function; errors are swallowed so notifications are never blocked.
 - `push_status()` (leadership), `send_test_notification()`, `get_push_public_key()`.
+
+## Team activity & intern requests (0017)
+- `leads.last_call_at / last_call_outcome / last_caller_id` — maintained by trigger `call_activities_last` (back-dated calls never overwrite a newer one).
+- `call_actions(call_id pk, done_by, done_at, note)` — founder "done" marks; read needs `leads.edit_all`; written only by `mark_call_actioned` / `reopen_call_action`. `call_activities` stays append-only.
+- `action_inbox(status, limit)` — latest call per lead (90 days) that asked for something (pricing/portfolio/meeting/interested/call back/follow-up or a typed next action), urgency-ordered. `leads.edit_all`.
+- `team_call_summary(from, to, caller)` — per person per IST day; calls ≠ unique leads ≠ connected. `reports.view`.
+
